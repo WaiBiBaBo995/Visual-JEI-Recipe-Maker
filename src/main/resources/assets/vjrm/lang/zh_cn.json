@@ -21,7 +21,7 @@
   "vjrm.select_slot": "先点击预览槽位，再选择其 JSON 字段并绑定。",
   "vjrm.bound": "已绑定到 %s",
   "vjrm.selected": "字段：%s。可从 JEI 或物品栏拖入，或输入 ID；右键移除可选输入。",
-  "vjrm.unbound": "选择 JSON 字段后点击「绑定槽位」。燃料和催化剂不属于可修改的配方字段。",
+  "vjrm.unbound": "此槽位未绑定。选择 JSON 字段后点击「绑定槽位」。",
   "vjrm.changed": "已修改 %s",
   "vjrm.sending": "等待服务端导出结果……",
   "vjrm.exported": "已保存：%s。请在服务端手动 /reload 加载数据包。",
