@@ -12,6 +12,7 @@ final class EditorFeatureChecks {
     static void check(boolean value,String reason){if(!value)throw new AssertionError(reason);}
     static void run()throws Exception{
         ComponentIngredientClientChecks.run();
+        SourceSlotChecks.run();
         ManualFieldChecks.run();
         var mc=Minecraft.getInstance();var doc=RecipeDocument.template("smelting");
         var editor=new RecipeEditorScreen(doc,null,"vjrm:features",null);mc.setScreen(editor);
@@ -32,6 +33,13 @@ final class EditorFeatureChecks {
         var only=one.dropTargets(new ItemStack(Items.STONE)).stream().filter(t->!t.field().output()&&!t.field().label().startsWith("$crafting")).findFirst().orElseThrow();
         var saved=single.json();one.mouseClicked(only.area().getX()+2,only.area().getY()+2,1);
         check(single.json().equals(saved)&&field(one,"clickReason")!=null,"Last input was removed or has no reason");
+        var empty=one.dropTargets(new ItemStack(Items.EMERALD)).stream().filter(t->t.field().label().startsWith("$crafting/")).findFirst().orElseThrow();
+        one.accept(empty.field(),new ItemStack(Items.EMERALD));
+        var first=one.dropTargets(new ItemStack(Items.STONE)).stream().filter(t->t.field().label().equals("ingredients/0")).findFirst().orElseThrow();
+        one.mouseClicked(first.area().getX()+2,first.area().getY()+2,1);
+        var remaining=((RecipePreview.Layout)field(one,"layout")).getRecipeSlotsView().getSlotViews().stream()
+                .filter(s->s.getRole()==RecipePreview.Role.INPUT).flatMap(s->s.getDisplayedIngredient().stream()).toList();
+        check(remaining.size()==1&&remaining.get(0).getIngredient() instanceof ItemStack stack&&stack.is(Items.EMERALD),"Crafting removal left a stale input");
         var numeric=new NumericFieldsScreen(editor,doc,()->{});mc.setScreen(numeric);
         @SuppressWarnings("unchecked") var boxes=(List<EditBox>)field(numeric,"boxes");
         @SuppressWarnings("unchecked") var fields=(List<RecipeDocument.NumericField>)field(numeric,"fields");

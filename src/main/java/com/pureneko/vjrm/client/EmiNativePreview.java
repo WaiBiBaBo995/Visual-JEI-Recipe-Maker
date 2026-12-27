@@ -21,6 +21,7 @@ import java.util.stream.Stream;
 final class EmiNativePreview implements RecipePreview.Layout,WidgetHolder {
     private final EmiRecipe recipe;
     private final List<Widget> widgets=new ArrayList<>();
+    private final Map<SlotWidget,NativeSlot> slotViews=new IdentityHashMap<>();
     private final RecipePreview.Slots slots;
     private final RecipePreview.Category category;
     EmiNativePreview(EmiRecipe recipe){this(recipe,null);}
@@ -41,7 +42,9 @@ final class EmiNativePreview implements RecipePreview.Layout,WidgetHolder {
                 }else if(cell<document.json().getAsJsonArray("ingredients").size())path="ingredients/"+cell;
                 if(path==null)path="$crafting/"+cell;
             }
-            out.add(new NativeSlot(slot,role,path));
+            var view=new NativeSlot(slot,role,path);
+            slotViews.put(slot,view);
+            out.add(view);
         }
         slots=new RecipePreview.Slots(List.copyOf(out));
     }
@@ -76,7 +79,15 @@ final class EmiNativePreview implements RecipePreview.Layout,WidgetHolder {
     public boolean usesEmiCraftingGrid(){return recipe instanceof EmiCraftingRecipe;}
     public void drawRecipe(GuiGraphics g,int mx,int my){
         float delta=Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        for(var widget:widgets){g.pose().pushPose();try{widget.render(g,mx,my,delta);}finally{g.pose().popPose();}}
+        for(var widget:widgets){
+            g.pose().pushPose();
+            try{
+                // Generated widgets can recreate their own stack, so suppress the stack at draw time.
+                var view=slotViews.get(widget);
+                if(view!=null&&view.cleared())view.widget.drawBackground(g,mx,my,delta);
+                else widget.render(g,mx,my,delta);
+            }finally{g.pose().popPose();}
+        }
     }
     private RecipePreview.Role role(SlotWidget slot){
         if(FabricLoader.getInstance().isModLoaded("jei")){
@@ -103,12 +114,18 @@ final class EmiNativePreview implements RecipePreview.Layout,WidgetHolder {
         public RecipePreview.Role getRole(){return role;}
         public Stream<RecipePreview.Value> getAllIngredients(){return (override==null?values(widget.getStack()):override).stream().map(RecipePreview.Value::new);}
         public Object nativeSlot(){return widget;}
-        public List<net.minecraft.network.chat.Component> tooltip(){return IngredientTooltips.identify(widget.getStack().getEmiStacks().isEmpty()?List.of():widget.getStack().getEmiStacks().get(0).getTooltipText(),getDisplayedIngredient().map(RecipePreview.Value::getIngredient).orElse(null));}
+        private boolean cleared(){return override!=null&&override.isEmpty();}
+        public List<net.minecraft.network.chat.Component> tooltip(){
+            if(cleared())return List.of();
+            var stacks=widget.getStack().getEmiStacks();
+            return IngredientTooltips.identify(stacks.isEmpty()?List.of():stacks.getFirst().getTooltipText(),getDisplayedIngredient().map(RecipePreview.Value::getIngredient).orElse(null));
+        }
         public void override(List<?> values){
+            if(values.isEmpty()){override=List.of();return;}
             // Only freshly created preview widgets are changed. Reuse their own renderers, tank
             // geometry, backgrounds and overlays instead of replacing them with generic slots.
             var stacks=values.stream().map(v->v instanceof ItemStack i?EmiStack.of(i):v instanceof FluidStack f?FabricEmiStack.of(f):VjrmEmiPlugin.chemicalStack(v)).toList();
-            EmiIngredient changed=EmiIngredient.of(stacks,stacks.isEmpty()?1:stacks.getFirst().getAmount()).setChance(widget.getStack().getChance());
+            EmiIngredient changed=EmiIngredient.of(stacks,stacks.getFirst().getAmount()).setChance(widget.getStack().getChance());
             if(EmiIngredient.areEqual(widget.getStack(),changed)&&widget.getStack().getAmount()==changed.getAmount()){override=List.copyOf(values);return;}
             try{
                 if(stackField==null){stackField=SlotWidget.class.getDeclaredField("stack");stackField.setAccessible(true);}

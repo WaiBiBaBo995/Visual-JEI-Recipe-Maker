@@ -21,6 +21,7 @@ public final class RecipeDocument {
         public String label() { return JsonFieldPaths.label(path); }
     }
     public static final List<String> TYPES = List.of("crafting_shaped", "crafting_shapeless", "smelting", "blasting", "smoking", "campfire_cooking", "stonecutting", "smithing_transform");
+    private static final Set<String> SLOT_ARRAYS = Set.of("ingredients","inputs","item_inputs","fluid_inputs","additives","components","results","outputs");
     private JsonObject json;
     private final Map<List<String>,Field> manualFields=new LinkedHashMap<>();
     public RecipeDocument(JsonObject json) { this.json = json.deepCopy(); }
@@ -122,6 +123,7 @@ public final class RecipeDocument {
     }
     private void scan(JsonElement node, List<String> path, List<Field> out) {
         String label = String.join("/", path).toLowerCase(Locale.ROOT);
+        if(label.contains("condition"))return;
         String chemical=ChemicalSupport.kind(node,path,json);
         if(!chemical.isEmpty()){out.add(new Field(List.copyOf(path),false,label.contains("result")||label.contains("output"),chemical));return;}
         if (node.isJsonObject()) {
@@ -130,21 +132,21 @@ public final class RecipeDocument {
                 var inner=new ArrayList<Field>();scan(o.get("ingredient"),path,inner);
                 if(inner.size()==1&&inner.getFirst().path().equals(path)){out.add(inner.getFirst());return;}
             }
-            if(!path.isEmpty()&&o.has("fabric:type")&&!label.contains("condition")){
+            if(!path.isEmpty()&&o.has("fabric:type")){
                 out.add(new Field(List.copyOf(path),false,label.contains("result")||label.contains("output")));return;
             }
             ResourceLocation stackId=o.has("id") && o.get("id").isJsonPrimitive()?ResourceLocation.tryParse(o.get("id").getAsString()):null;
             boolean fluid = o.has("amount") && o.has("id") || o.has("fluid") || o.has("amount") && o.has("type") && o.get("type").isJsonPrimitive() && o.get("type").getAsString().startsWith("neoforge:") && !o.has("item") || label.contains("fluid") && o.has("tag") || (stackId!=null && (label.contains("fluid") || BuiltInRegistries.FLUID.containsKey(stackId) && !BuiltInRegistries.ITEM.containsKey(stackId)));
             if(o.has("type")&&o.get("type").isJsonPrimitive()&&o.get("type").getAsString().contains("fluid"))fluid=true;
             boolean item = o.has("item") && o.get("item").isJsonPrimitive() || o.has("tag") || (stackId!=null&&BuiltInRegistries.ITEM.containsKey(stackId));
-            if (!path.isEmpty() && (fluid || item) && !label.contains("condition") && (o.has("fluid")||item||stackId!=null)) {
+            if (!path.isEmpty() && (fluid || item) && (o.has("fluid")||item||stackId!=null)) {
                 out.add(new Field(List.copyOf(path), fluid, label.contains("result") || label.contains("output"))); return;
             }
             for (var e : o.entrySet()) { var p = new ArrayList<>(path); p.add(e.getKey()); scan(e.getValue(), p, out); }
         } else if (node.isJsonArray()) {
             // Alternative ingredients form one field, not independent slots.
             JsonArray a = node.getAsJsonArray();
-            if (!a.isEmpty() && itemPredicateShape(a) && !path.getLast().equals("ingredients") && !path.getLast().equals("results") && !path.getLast().equals("outputs")) {
+            if (!a.isEmpty() && !SLOT_ARRAYS.contains(path.getLast()) && itemPredicateShape(a)) {
                 out.add(new Field(List.copyOf(path), false, label.contains("result")||label.contains("output"))); return;
             }
             for (int i=0; i<a.size(); i++) { var p = new ArrayList<>(path); p.add(Integer.toString(i)); scan(a.get(i), p, out); }
@@ -352,14 +354,25 @@ public final class RecipeDocument {
         var parent=predicateQuantity(field);if(parent!=null)parent.addProperty("count",count);
     }
     public void remove(Field f) {
+        var path=f.path();
+        if(f.output()||f.raw()||!fields().contains(f))throw new IllegalArgumentException("vjrm.error.required");
+        // A saved manual binding may refer to a parameter or condition in another recipe.
+        if(manualFields.containsKey(path)){
+            var value=get(f);
+            String label=f.label().toLowerCase(Locale.ROOT);
+            if(label.contains("condition")||label.contains("result")||label.contains("output")||
+                    value.isJsonNull()||value.isJsonPrimitive()&&!value.getAsJsonPrimitive().isString())
+                throw new IllegalArgumentException("vjrm.error.required");
+        }
         // A shaped key may appear more than once in the pattern: clearing it clears every occurrence.
-        if (f.path().size() == 2 && f.path().getFirst().equals("key")) {
-            String symbol = f.path().getLast(); JsonArray a = json.getAsJsonArray("pattern");
+        if (path.size()==2 && path.getFirst().equals("key") && json.has("pattern")) {
+            String symbol = path.getLast(); JsonArray a = json.getAsJsonArray("pattern");
             for (int i=0;i<a.size();i++) a.set(i, new JsonPrimitive(a.get(i).getAsString().replace(symbol, " ")));
-            json.getAsJsonObject("key").remove(symbol);
-        } else if (f.path().size()==2 && f.path().getFirst().equals("ingredients")) {
-            json.getAsJsonArray("ingredients").remove(Integer.parseInt(f.path().getLast()));
-        } else throw new IllegalArgumentException("vjrm.error.required");
+        }
+        // Remove exactly the bound input. The caller validates the entire draft with its serializer.
+        var parent=JsonFieldPaths.get(json,path.subList(0,path.size()-1));
+        if(parent.isJsonArray())parent.getAsJsonArray().remove(Integer.parseInt(path.getLast()));
+        else parent.getAsJsonObject().remove(path.getLast());
     }
     public void addCraftingInput(int gridIndex,ItemStack stack,HolderLookup.Provider registries) {
         addCraftingInput(gridIndex,stack,false,registries);
