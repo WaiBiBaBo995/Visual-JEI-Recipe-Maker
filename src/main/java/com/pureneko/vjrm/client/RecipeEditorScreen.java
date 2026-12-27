@@ -2,6 +2,7 @@ package com.pureneko.vjrm.client;
 
 import com.google.gson.*;
 import com.pureneko.vjrm.recipe.RecipeDocument;
+import com.pureneko.vjrm.recipe.CreateConditions;
 import com.pureneko.vjrm.recipe.RecipeFieldProfiles;
 import com.pureneko.vjrm.recipe.JsonFieldPaths;
 import java.io.IOException;
@@ -82,6 +83,7 @@ public final class RecipeEditorScreen extends Screen {
     private Object sourceDisplay;
     private RecipeDocument sourceDocument;
     private boolean usingSourceLayout;
+    private boolean showConditionHint;
     private final Map<String,List<Field>> repeatedBindings=new HashMap<>();
     private final Map<Integer,Field> sourceBindings=new HashMap<>();
     private final Set<Slot> clearedSourceSlots=new HashSet<>();
@@ -96,6 +98,7 @@ public final class RecipeEditorScreen extends Screen {
     private Slot selectedSlot;
     private EditBox idBox, valueBox, countBox;
     private DatapackNameBox packBox;
+    private CreateConditionPanel conditions;
     private String targetPack="vjrm_generated",overrideSource="",sourceRecipeId="";
     private int packSuggestionEpoch;
     private boolean disabling;
@@ -161,6 +164,8 @@ public final class RecipeEditorScreen extends Screen {
         packBox=addRenderableWidget(new DatapackNameBox(font,x+(w-4)/2+4,c+66,w-(w-4)/2-4,18));
         packBox.setMaxLength(64);packBox.setValue(targetPack);packBox.setHint(t("manage.name"));packBox.setResponder(s->{targetPack=s;packBox.changed();});packBox.setTooltip(Tooltip.create(t("manage.name")));
         serverButton=button(x,c+88,(w-4)/2,"export.server",b->export(false));clientButton=button(x+(w-4)/2+4,c+88,(w-4)/2,"export.client",b->export(true));
+        conditions = new CreateConditionPanel(x + w - CreateConditionPanel.WIDTH, y + 88,
+                this::addRenderableWidget, this::applyCondition);
         refresh();RecipePreview.hooks().initialized(this);
         loadPackSuggestions();
     }
@@ -214,21 +219,46 @@ public final class RecipeEditorScreen extends Screen {
         if(layout==null)return List.of();
         return layout.getRecipeSlotsView().getSlotViews();
     }
+    private void applyCondition(CreateConditions.Condition condition, String choice) {
+        var before = document.json();
+        try {
+            var candidate = CreateConditions.change(before, condition, choice);
+            // Validate the whole draft before touching the live document or its manual field bindings.
+            new RecipeDocument(candidate).decode(minecraft.level.registryAccess());
+            document.replace(candidate);
+            refresh();
+            if (layout == null) {
+                var error = status;
+                document.replace(before);
+                refresh();
+                status = error;
+            } else status = t("changed", "JSON");
+        } catch (RuntimeException ex) {
+            if (!document.json().equals(before)) {
+                document.replace(before);
+                refresh();
+            }
+            status = t("error.invalid", ex.getMessage());
+        }
+    }
     private void refresh() {
         restoreProfileFields();
+        conditions.update(document.type().startsWith("create:") ? CreateConditions.read(document.json()) : List.of());
         String path=selected==null?null:selected.label();fields=document.fields();selected=fields.stream().filter(f->f.label().equals(path)).findFirst().orElse(fields.isEmpty()?null:fields.get(0));
         layout=null;bindings.clear();repeatedBindings.clear();clearedSourceSlots.clear();selectedSlot=null;
         try {if(minecraft.level!=null){
             Recipe<?> recipe=document.decode(minecraft.level.registryAccess());layout=RecipePreview.layout(recipe,RecipePreview.proxy(preferred,document.type())?null:preferred,document).orElse(null);usingSourceLayout=false;
+            showConditionHint = conditions.visible() && layout == null;
             if(layout==null&&preferred!=null&&sourceDisplay!=null){layout=RecipePreview.sourceLayout(preferred,sourceDisplay).orElse(null);usingSourceLayout=layout!=null;}
             if(layout==null){layout=RecipePreview.fallbackLayout(recipe,preferred,document).orElse(null);usingSourceLayout=false;}
             if(layout==null)status=t("error.layout");else{
-                var r=layout.getRect();int previewTop=panelY()+84,space=Math.max(20,controlsY()+18-previewTop-(usingSourceLayout?20:0));
-                previewScale=Math.min(1f,Math.min((panelWidth()-24f)/Math.max(1,r.getWidth()),space/(float)Math.max(1,r.getHeight())));
-                previewX=panelX()+(panelWidth()-Math.round(r.getWidth()*previewScale))/2;previewY=previewTop+(space-Math.round(r.getHeight()*previewScale))/2;layout.setPosition(0,0);restoreProfileBindings();buildBindings(recipe);
+                var r=layout.getRect();int previewTop=panelY()+84,space=Math.max(20,controlsY()+18-previewTop-(usingSourceLayout||showConditionHint?20:0));
+                int previewWidth=panelWidth()-(conditions.visible()?CreateConditionPanel.WIDTH+4:0);
+                previewScale=Math.min(1f,Math.min((previewWidth-24f)/Math.max(1,r.getWidth()),space/(float)Math.max(1,r.getHeight())));
+                previewX=panelX()+(previewWidth-Math.round(r.getWidth()*previewScale))/2;previewY=previewTop+(space-Math.round(r.getHeight()*previewScale))/2;layout.setPosition(0,0);restoreProfileBindings();buildBindings(recipe);
                 if(usingSourceLayout)overrideSourceSlots();
             }
-        }}catch(RuntimeException ex){status=t("error.invalid",ex.getMessage());}
+        }}catch(RuntimeException ex){layout=null;status=t("error.invalid",ex.getMessage());}
         if(profileError!=null)status=profileError;
         updateField();if(clientButton!=null)clientButton.active=layout!=null;
         if(serverButton!=null)serverButton.active=layout!=null && minecraft.getConnection()!=null && com.pureneko.vjrm.network.VjrmNetworking.exportAvailable();
@@ -466,6 +496,7 @@ public final class RecipeEditorScreen extends Screen {
     }
     public void exportResult(boolean success,String detail){status=t(success?"exported":"error.invalid",detail.equals("permission")||detail.equals("rate")?t("result."+detail):detail);}
     @Override public boolean mouseClicked(double x,double y,int button){
+        if(conditions!=null&&conditions.popupClick(x/uiScale,y/uiScale,button))return true;
         if(packBox!=null&&packBox.popupClick(x/uiScale,y/uiScale,button))return true;
         if(RecipePreview.hooks().mouseClicked(x,y,button))return true;
         x/=uiScale;y/=uiScale;
@@ -500,7 +531,7 @@ public final class RecipeEditorScreen extends Screen {
         return super.mouseReleased(x/uiScale,y/uiScale,button);
     }
     @Override public boolean mouseScrolled(double x,double y,double dy){return packBox!=null&&packBox.popupScroll(x/uiScale,y/uiScale,dy)||RecipePreview.hooks().mouseScrolled(x,y,0,dy)||super.mouseScrolled(x/uiScale,y/uiScale,dy);}
-    @Override public boolean keyPressed(int key,int scan,int modifiers){return packBox!=null&&packBox.popupKey(key)||RecipePreview.hooks().keyPressed(key,scan,modifiers)||super.keyPressed(key,scan,modifiers);}
+    @Override public boolean keyPressed(int key,int scan,int modifiers){return conditions!=null&&conditions.popupKey(key)||packBox!=null&&packBox.popupKey(key)||RecipePreview.hooks().keyPressed(key,scan,modifiers)||super.keyPressed(key,scan,modifiers);}
     @Override public boolean charTyped(char character,int modifiers){return RecipePreview.hooks().charTyped(character,modifiers)||super.charTyped(character,modifiers);}
     @Override public void tick(){if(!RecipePreview.available()){layout=null;bindings.clear();}else if(layout!=null){layout.tick();if(usingSourceLayout)overrideSourceSlots();}}
     @Override public boolean isPauseScreen(){return false;}
@@ -518,7 +549,8 @@ public final class RecipeEditorScreen extends Screen {
         if(layout!=null){g.pose().pushPose();g.pose().translate(previewX,previewY,0);g.pose().scale(previewScale,previewScale,1);layout.drawRecipe(g,(int)((mx-previewX)/previewScale),(int)((my-previewY)/previewScale));g.pose().popPose();
             for(var s:drawSlots()){var r=screenRect(s);int color=s==selectedSlot?0xFFFFFF66:bindings.containsKey(s)?0xFF66AA88:0xFFCF9944;g.renderOutline(r.getX()-1,r.getY()-1,r.getWidth()+2,r.getHeight()+2,color);}
         }else g.drawWordWrap(font,t("error.layout"),panelX()+8,panelY()+48,panelWidth()-16,0xFFFFAA66);
-        if(usingSourceLayout&&layout!=null)g.drawString(font,t("wrapper_preview"),panelX()+8,controlsY()+2,0xFFE3C483);
+        conditions.render(g,font,mx,my);
+        if((usingSourceLayout||showConditionHint)&&layout!=null)g.drawString(font,t(showConditionHint?"create.original":"wrapper_preview"),panelX()+8,controlsY()+2,0xFFE3C483);
         g.drawString(font,t("inventory"),panelX()+8,controlsY()+114,0xFFFFFF);
         if(minecraft.player!=null)for(int i=0;i<36;i++){
             var r=inventoryRect(i);g.fill(r.getX(),r.getY(),r.getX()+18,r.getY()+18,0xFF0E1117);g.renderOutline(r.getX(),r.getY(),18,18,0xFF747C87);
@@ -537,7 +569,7 @@ public final class RecipeEditorScreen extends Screen {
         if(packBox!=null)packBox.renderPopup(g,mx,my,panelX()+4,panelX()+panelWidth()-4);
         g.pose().popPose();
         RecipePreview.hooks().overlay(g,physicalX,physicalY,pt);
-        if((packBox==null||!packBox.showing())&&!inventoryDragging&&layout!=null&&(clickReason==null||net.minecraft.Util.getMillis()>=reasonUntil)){
+        if(!conditions.showing()&&(packBox==null||!packBox.showing())&&!inventoryDragging&&layout!=null&&(clickReason==null||net.minecraft.Util.getMillis()>=reasonUntil)){
             for(var slot:drawSlots())if(screenRect(slot).contains(mx,my)){
                 var lines=new ArrayList<Component>(slot.tooltip());
                 var binding=bindings.get(slot);

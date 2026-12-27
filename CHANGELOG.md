@@ -1,5 +1,10 @@
 # Changelog -English-
 
+## 1.0.7 — 2026-12-27
+
+- Added Create condition menus beside the JEI and EMI previews for basin heat, held item use and mirrored mechanical crafting. Select deploying steps individually in sequenced assembly.
+- The menus follow the source recipe type and update the exported draft. A notice flags previews that still show the original recipe.
+
 ## 1.0.6 — 2026-12-26
 
 - Delete an input in the JSON editor or by right-clicking its slot. Fixed layouts clear the old icon and tooltip, and remaining ingredients follow their updated array positions.
@@ -158,6 +163,11 @@ Historical installation: replace old VJRM with the matching 0.5.0 JAR and instal
 Historical test results describe the corresponding releases; they are not new runtime verification of 1.0.3.
 
 # 更新记录 -中文-
+
+## 1.0.7 — 2026-12-27
+
+- 在 JEI 和 EMI 预览旁添加机械动力条件列表，可设置工作盆加热要求、手持物品消耗和机械合成镜像匹配。序列组装中的机械手工序可逐个设置。
+- 条件按实际来源配方类型显示，修改会随草稿导出。如果预览仍为原图，编辑器会显示提示。
 
 ## 1.0.6 — 2026-12-26
 

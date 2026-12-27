@@ -1,15 +1,19 @@
-# Visual JEI Recipe Maker 1.0.6 -English-
+# Visual JEI Recipe Maker 1.0.7 -English-
 
-## New in 1.0.6
+## New in 1.0.7
 
-- Delete an input in the JSON editor or by right-clicking its slot. Fixed layouts clear the old icon and tooltip, and remaining ingredients follow their updated array positions.
-- Right-click now works for bound entries in nested input arrays and optional ingredient fields. If the recipe requires the input, the editor keeps the original draft and explains why.
-- Unbound slots now show binding instructions. Fuel and catalyst hints appear only on the corresponding display slots.
+With Create Fabric installed, open a Create recipe in VJRM and use the drop-down beside the JEI or EMI preview. The selection updates the draft JSON and is included in datapack exports.
+
+- Mixing and compacting let you choose no heat requirement, heated or superheated. The burner and blaze cake in the diagram indicate heat requirements.
+- Deploying and item application let you keep the held item or use it normally. In sequenced assembly, use the arrows to select each deploying step by its original step number.
+- Mechanical crafting lets you allow or disallow mirrored patterns.
+
+Vanilla recipes shown in Create automation categories keep their original type and have no Create controls. If the browser shows the source diagram or a simple slot preview, follow the value in the drop-down.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full history and [COMPATIBILITY.md](COMPATIBILITY.md)
 for platform-specific integrations.
 
-This branch targets **Minecraft 1.20.1 / Fabric**, version **1.0.6**.
+This branch targets **Minecraft 1.20.1 / Fabric**, version **1.0.7**.
 
 ## Installation
 
@@ -81,19 +85,23 @@ Each branch is an independent project. Install the JAR matching both Minecraft a
 | 26.1.2 | Fabric | [fabric-26.1.2](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/fabric-26.1.2) | 25 |
 | 26.1.2 | NeoForge | [neoforge-26.1.2](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/neoforge-26.1.2) | 25 |
 
-Version **1.0.6** improves input removal and slot previews. See [CHANGELOG.md](CHANGELOG.md) for history.
+See [CHANGELOG.md](CHANGELOG.md) for history.
 
-# Visual JEI Recipe Maker 1.0.6 -中文-
+# Visual JEI Recipe Maker 1.0.7 -中文-
 
-## 1.0.6 更新
+## 1.0.7 更新
 
-- 在 JSON 中删除原料或右键移除后，固定布局会清空多余槽位的旧图标和悬停提示，剩余原料按新的数组位置显示。
-- 右键移除支持已绑定的嵌套输入数组项和可选原料字段。若配方要求保留该输入，编辑器会保留原草稿并说明原因。
-- 未绑定槽位只提示如何绑定字段。燃料和催化剂提示仅在对应的展示槽位出现。
+安装机械动力（Create Fabric）后，在 VJRM 编辑器中打开对应配方，即可在 JEI 或 EMI 预览旁通过下拉列表切换条件。选择会同步到 JSON 草稿，导出数据包时一并保存。
+
+- 搅拌和压实可选择「无需加热」「加热」「超级加热」。图中的烈焰人燃烧室和烈焰蛋糕用于提示加热要求。
+- 机械手和手动应用可选择「正常消耗」或「保留」手持物品。序列组装中用左右箭头切换机械手工序，按原工序编号分别设置。
+- 机械合成可选择「允许」或「禁止」镜像匹配。
+
+机械动力自动化页面中的原版配方沿用原始类型，不显示机械动力条件。如果浏览器只能显示原图或简化槽位，请以下拉列表中的当前值为准。
 
 完整历史见 [CHANGELOG.md](CHANGELOG.md)，平台限定的兼容功能见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
-当前分支适用于 **Minecraft 1.20.1 / Fabric**，模组版本为 **1.0.6**。
+当前分支适用于 **Minecraft 1.20.1 / Fabric**，模组版本为 **1.0.7**。
 
 ## 安装组合
 

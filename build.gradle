@@ -65,3 +65,11 @@ tasks.matching { it.name in ['runClientCheck','runClient'] }.configureEach {
         doLast {def result=file('build/verification/icons/result.txt');if(!result.exists()||!result.text.startsWith('PASS:'))throw new GradleException("Icon checks failed; see ${result}")}
     }
 }
+
+tasks.register('checkCreateConditions', JavaExec) {
+    group = 'verification'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.pureneko.vjrm.recipe.CreateConditionsChecks'
+}
+tasks.named('check') { dependsOn 'checkCreateConditions' }
