@@ -2,6 +2,8 @@ package com.pureneko.vjrm;
 
 import com.google.gson.JsonParser;
 import com.pureneko.vjrm.recipe.*;
+import com.pureneko.vjrm.recipe.CreateConditions.Condition;
+import com.pureneko.vjrm.recipe.CreateConditions.Kind;
 import com.pureneko.vjrm.export.DatapackExporter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -15,8 +17,54 @@ import java.util.*;
 public final class CreateChecks {
     public static final List<String> SOURCES=List.of("mixing/tea","mixing/brass_ingot","compacting/diorite_from_flint","crushing/deepslate_coal_ore","milling/dripstone_block","pressing/cardboard","cutting/andesite_alloy","splashing/sand","haunting/blackstone","filling/builders_tea","emptying/builders_tea","deploying/cogwheel","mechanical_crafting/crushing_wheel","sequenced_assembly/precision_mechanism","sequenced_assembly/sturdy_sheet","sequenced_assembly/track");
     private static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
+
+    // Read the real Create objects after decoding, so an ignored JSON property cannot pass.
+    private static String nativeValue(Object recipe, Condition condition) throws ReflectiveOperationException {
+        if (condition.step() >= 0) {
+            var sequence = (List<?>) recipe.getClass().getMethod("getSequence").invoke(recipe);
+            var step = sequence.get(condition.step());
+            recipe = step.getClass().getMethod("getRecipe").invoke(step);
+        }
+        return switch (condition.kind()) {
+            case HEAT -> ((Enum<?>) recipe.getClass().getMethod("getRequiredHeat").invoke(recipe)).name().toLowerCase(Locale.ROOT);
+            case KEEP -> recipe.getClass().getMethod("shouldKeepHeldItem").invoke(recipe).toString();
+            case MIRROR -> recipe.getClass().getMethod("acceptsMirrored").invoke(recipe).toString();
+        };
+    }
+
+    private static int conditionEdits(MinecraftServer server, String path, Condition selected, String... values) throws Exception {
+        var source = RecipeSource.read(server, ResourceLocation.fromNamespaceAndPath("create", path));
+        var json = source.json();
+        var expected = new ArrayList<>(CreateConditions.read(json));
+        int index = expected.indexOf(selected);
+        check(index >= 0, "Incorrect initial Create condition for " + path + ": " + expected);
+        if (selected.step() >= 0) check(expected.size() == 3, "Missing precision mechanism steps");
+        for (String value : values) {
+            json = CreateConditions.change(json, expected.get(index), value);
+            expected.set(index, new Condition(selected.kind(), selected.step(), value));
+            var file = DatapackExporter.export(Path.of("build/verification/create-pack"), "vjrm_create_check",
+                "conditions/" + path + "/" + value, json, true);
+            var exported = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            check(exported.equals(json), "Create condition export lost JSON data: " + path);
+            check(CreateConditions.read(exported).equals(expected), "Unexpected condition list after export: " + path);
+            var decoded = new RecipeDocument(exported).decode(server.registryAccess());
+            for (var condition : expected) {
+                var actual = nativeValue(decoded, condition);
+                check(condition.value().equals(actual), "Create decoded " + path + " " + condition + " as " + actual);
+            }
+        }
+        System.out.println("PASS Create conditions/edit/export/native decode: " + path + " " + Arrays.toString(values));
+        return values.length;
+    }
+
     public static int run(MinecraftServer server) throws Exception {
         var registries=server.registryAccess();int checks=0;
+        checks += conditionEdits(server, "mixing/brass_ingot", new Condition(Kind.HEAT, -1, "heated"), "superheated", "none", "heated");
+        checks += conditionEdits(server, "compacting/diorite_from_flint", new Condition(Kind.HEAT, -1, "none"), "heated", "superheated", "none");
+        checks += conditionEdits(server, "deploying/cogwheel", new Condition(Kind.KEEP, -1, "false"), "true", "false");
+        checks += conditionEdits(server, "item_application/andesite_casing_from_log", new Condition(Kind.KEEP, -1, "false"), "true", "false");
+        checks += conditionEdits(server, "mechanical_crafting/crushing_wheel", new Condition(Kind.MIRROR, -1, "false"), "true", "false");
+        checks += conditionEdits(server, "sequenced_assembly/precision_mechanism", new Condition(Kind.KEEP, 1, "false"), "true", "false");
         for(String path:SOURCES){
             var doc=RecipeSource.read(server,ResourceLocation.fromNamespaceAndPath("create",path));
             check(doc.type().startsWith("create:"),"Native Create source changed type: "+path);

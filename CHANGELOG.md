@@ -1,5 +1,11 @@
 # Changelog -English-
 
+## 1.0.7 — 2026-12-27
+
+- Change the heat requirement for mixing and compacting in the dropdown to the right of the recipe. Choose **No heat needed**, **Heated**, or **Superheated**. Heated also accepts a superheated burner.
+- Choose whether deploying or item application keeps the held item. For sequenced assembly, use the arrows to select a deploying step by its original step number. Mechanical crafting has an **Allow** or **Disallow** choice for mirrored patterns.
+- Click an option or use ↑/↓ and Enter. Esc closes the list. Changes update the draft and refresh the preview after validation. If the viewer can only show the original preview, follow the list and JSON. Use the existing export buttons to save the datapack.
+
 ## 1.0.6 — 2026-12-26
 
 - Delete an input in the JSON editor or by right-clicking its slot. Fixed layouts clear the old icon and tooltip, and remaining ingredients follow their updated array positions.
@@ -158,6 +164,12 @@ Historical installation: replace old VJRM with the matching 0.5.0 JAR and instal
 Historical test results describe the corresponding releases; they are not new runtime verification of 1.0.3.
 
 # 更新记录 -中文-
+
+## 1.0.7 — 2026-12-27
+
+- 打开 Create 的搅拌或压实配方，在配方图右侧点击「加热要求」下的当前值，选择**无需加热、加热或超级加热**。选择「加热」时，超级加热也满足要求。
+- 机械手部署和手动应用可以设置是否保留手持物品。序列组装用左右箭头选择机械手工序，编号与原配方一致，每道工序单独设置。动力合成可以允许或禁止左右镜像匹配。
+- 点击选项，或用 ↑↓ 选择并按 Enter 确认，Esc 收起列表。校验通过后更新草稿和预览，失败时保留原值。如果浏览器只能展示原图，界面会提示以列表和 JSON 为准。使用原有导出按钮保存数据包。
 
 ## 1.0.6 — 2026-12-26
 

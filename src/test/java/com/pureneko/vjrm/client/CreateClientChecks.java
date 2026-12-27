@@ -76,6 +76,9 @@ public final class CreateClientChecks {
             check(field(editor,"layout")!=null,"Layout lost after edit: "+path);document.decode(mc.level.registryAccess());
             if(path.equals("mechanical_crafting/crushing_wheel"))check(bindings.values().stream().noneMatch(f->f.label().startsWith("$crafting")),"Mechanical grid uses vanilla 3x3 mapping");
             if(path.equals("sequenced_assembly/precision_mechanism"))for(String f:List.of("ingredient","results/0","sequence/0/ingredients/1","sequence/1/ingredients/1","sequence/2/ingredients/1"))check(bindings.values().stream().anyMatch(v->v.label().equals(f)),"Sequence visible slot missing: "+f);
+            if (path.equals("mixing/brass_ingot") || path.equals("sequenced_assembly/precision_mechanism")) {
+                CreateConditionUiChecks.showExample((RecipeDocument)field(editor, "sourceDocument"), path);
+            }
             capture="create-"+path.replace('/','-')+".png";frames=0;nextFrame=CreateClientChecks::nextSource;
             System.out.println("PASS Create JEI layout/bindings/input edit: "+path);
         }catch(Throwable ex){failure.accept(ex);}},error->failure.accept(new AssertionError(path+": "+error)));
@@ -89,6 +92,7 @@ public final class CreateClientChecks {
         RecipeSources.request(id,document->{try{
             var mc=Minecraft.getInstance();var type=document.type();var editor=new RecipeEditorScreen(document,category,"vjrm:proxy_check",null,display);mc.setScreen(editor);
             check(editor.proxyRecipe(),"Proxy label missing: "+uid);
+            check(!((CreateConditionPanel)field(editor,"conditions")).visible(),"Proxy received a Create control: "+uid);
             check(editor.sourceDescription().getString().contains(type),"True serializer missing in source label");
             var layout=(IRecipeLayoutDrawable<?>)((RecipePreview.Layout)field(editor,"layout")).nativeLayout();check(layout!=null,"No canonical layout for "+uid);
             check(layout.getRecipeCategory().getRecipeType().getUid().getNamespace().equals("minecraft"),"Proxy did not select canonical source layout: "+uid);

@@ -1,6 +1,6 @@
 # Visual JEI Recipe Maker
 
-[![Version](https://img.shields.io/badge/version-1.0.6-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.7-blue)](CHANGELOG.md)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62b47a)](#installation)
 [![Loader](https://img.shields.io/badge/loader-NeoForge-orange)](#installation)
 
@@ -24,7 +24,7 @@ matching Forge and Fabric branches.
 
 - [Installation](#installation)
 - [Quick start](#quick-start)
-- [What's new in 1.0.6](#whats-new-in-106)
+- [What's new in 1.0.7](#whats-new-in-107)
 - [Editing recipes](#editing-recipes)
 - [Exporting and applying recipes](#exporting-and-applying-recipes)
 - [Managing recipes and datapacks](#managing-recipes-and-datapacks)
@@ -73,11 +73,11 @@ JEI `19.27.0.350` and EMI `1.1.24+1.21.1`.
 > In Controls → Visual JEI Recipe Maker, bind **Show/Hide JEI/EMI Recipe Copy Button**
 > (unbound by default), then use that key to toggle visibility.
 
-## What's new in 1.0.6
+## What's new in 1.0.7
 
-- Delete an input in the JSON editor or by right-clicking its slot. Fixed layouts clear the old icon and tooltip, and remaining ingredients follow their updated array positions.
-- Right-click now works for bound entries in nested input arrays and optional ingredient fields. If the recipe requires the input, the editor keeps the original draft and explains why.
-- Unbound slots now show binding instructions. Fuel and catalyst hints appear only on the corresponding display slots.
+- Change the heat requirement for mixing and compacting in the dropdown to the right of the recipe. Choose **No heat needed**, **Heated**, or **Superheated**. Heated also accepts a superheated burner.
+- Choose whether deploying or item application keeps the held item. For sequenced assembly, use the arrows to select a deploying step by its original step number. Mechanical crafting has an **Allow** or **Disallow** choice for mirrored patterns.
+- Click an option or use ↑/↓ and Enter. Esc closes the list. Changes update the draft and refresh the preview after validation. If the viewer can only show the original preview, follow the list and JSON. Use the existing export buttons to save the datapack.
 
 ## Managing recipes and datapacks
 
@@ -198,7 +198,7 @@ See [the integration guide](COMPATIBILITY.md) for details.
 | Integration | Support and boundaries |
 | --- | --- |
 | JEI / EMI | Native recipe layouts; EMI is preferred when both are installed. EMI 1.1.24's JEMI needs JEI API/runtime for pages provided only through JEI. |
-| Create | Datapack processing, existing mechanical crafting slots (including grids larger than 3×3), and sequenced assembly. Edit shapes, new steps, transitional items, and extra result pools through JSON. |
+| Create | Datapack processing, existing mechanical crafting slots (including grids larger than 3×3), and sequenced assembly. The condition dropdown follows the actual recipe type in JEI and EMI. Vanilla recipes shown by Create keep their original type. Edit shapes, new steps, transitional items, and extra result pools through JSON. |
 | Mekanism | Optional item/fluid and chemical editing, including tags and long quantities. The 1.21 integration uses unified chemicals; no Mekanism API is loaded when absent. |
 | Astral Sorcery | Resolves raw recipe objects to source IDs; manual fields support private structures such as Lumen. EMI/JEMI pages with only JEI integration also require JEI. |
 | GTCEu / KubeJS | Supported on NeoForge 1.21.1 and Forge 1.20.1; exports JS. See [COMPATIBILITY.md](COMPATIBILITY.md). |

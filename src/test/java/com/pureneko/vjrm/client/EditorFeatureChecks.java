@@ -11,6 +11,7 @@ final class EditorFeatureChecks {
     static Object field(Object object,String name)throws Exception{var f=object.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(object);}
     static void check(boolean value,String reason){if(!value)throw new AssertionError(reason);}
     static void run()throws Exception{
+        if (Boolean.getBoolean("vjrm.verifyCreate")) CreateConditionUiChecks.run();
         ManualFieldChecks.run();
         IngredientDataClientChecks.run();
         var mc=Minecraft.getInstance();var doc=RecipeDocument.template("smelting");
