@@ -69,7 +69,11 @@ final class JeiPreviewProvider implements RecipePreview.Provider {
         public Optional<RecipePreview.Value> getDisplayedIngredient(){return slot.getDisplayedIngredient().map(i->new RecipePreview.Value(i.getIngredient()));}
         public boolean isEmpty(){return slot.isEmpty();}
         @SuppressWarnings("removal") public List<net.minecraft.network.chat.Component> tooltip(){return IngredientTooltips.identify(slot.getTooltip(),getDisplayedIngredient().map(RecipePreview.Value::getIngredient).orElse(null));}
-        public void override(List<?> values){slot.createDisplayOverrides().addIngredientsUnsafe(values);}
+        public void override(List<?> values){
+            // JEI reuses the override list. A fresh empty list hides the original ingredient.
+            slot.clearDisplayOverrides();
+            slot.createDisplayOverrides().addIngredientsUnsafe(values);
+        }
         public Object nativeSlot(){return slot;}
     }
 }

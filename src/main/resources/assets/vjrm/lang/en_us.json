@@ -21,7 +21,7 @@
   "vjrm.select_slot": "Click a preview slot, select its JSON field, then bind.",
   "vjrm.bound": "Bound to %s",
   "vjrm.selected": "Field: %s. Drag from JEI/EMI or inventory, or enter an ID. Right-click removes optional inputs.",
-  "vjrm.unbound": "Select a JSON field and click Bind slot. Fuel/catalysts are not recipe fields.",
+  "vjrm.unbound": "This slot is unbound. Select a JSON field and click Bind slot.",
   "vjrm.changed": "Updated %s",
   "vjrm.sending": "Waiting for server export result...",
   "vjrm.exported": "Saved: %s. Use /reload on the server to load the datapack.",

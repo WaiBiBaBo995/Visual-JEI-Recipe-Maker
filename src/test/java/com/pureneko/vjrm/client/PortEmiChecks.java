@@ -13,6 +13,7 @@ public final class PortEmiChecks {
         check(!EmiApi.getRecipeManager().getRecipes().isEmpty(),"EMI is not loaded");
         var recipe=PortVerificationEmiPlugin.display;
         RecipeSources.request(recipe.getId(),document->{try{
+            SourceSlotChecks.run(document,recipe.getCategory(),recipe);
             var editor=new RecipeEditorScreen(document,RecipePreview.category(recipe.getCategory()),"vjrm:forge_emi_machine",null,recipe);mc.setScreen(editor);
             check((boolean)field(editor,"usingSourceLayout"),"Native EMI source layout was not selected");editor.accept(document.fields().stream().filter(RecipeDocument.Field::output).findFirst().orElseThrow(),new ItemStack(Items.EMERALD));
             var layout=(RecipePreview.Layout)field(editor,"layout");check(layout instanceof EmiNativePreview,"Native EMI UI disappeared");

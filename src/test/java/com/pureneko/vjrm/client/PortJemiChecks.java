@@ -14,6 +14,7 @@ public final class PortJemiChecks {
     public static void run(){
         var recipe=EmiApi.getRecipeManager().getRecipes().stream().filter(r->r instanceof JemiRecipe&&r.getCategory().getId().toString().equals("vjrm_verify:machine")).findFirst().orElseThrow(()->new AssertionError("JEI compatibility recipe missing from EMI"));
         RecipeSources.request(recipe.getBackingRecipe().getId(),document->{try{
+            SourceSlotChecks.run(document,recipe.getCategory(),recipe);
             var editor=new RecipeEditorScreen(document,RecipePreview.category(recipe.getCategory()),"vjrm:forge_jemi_machine",null,recipe);Minecraft.getInstance().setScreen(editor);
             check((boolean)field(editor,"usingSourceLayout"),"JEMI source UI missing");
             editor.accept(document.fields().stream().filter(RecipeDocument.Field::output).findFirst().orElseThrow(),new ItemStack(Items.EMERALD));
