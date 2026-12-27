@@ -21,7 +21,7 @@
   "vjrm.select_slot": "先點選預覽欄位，再選擇對應的 JSON 欄位並綁定。",
   "vjrm.bound": "已綁定至 %s",
   "vjrm.selected": "欄位：%s。可從 JEI/EMI 或物品欄拖入，或輸入 ID；右鍵移除可選輸入。",
-  "vjrm.unbound": "選擇 JSON 欄位後按「綁定欄位」。燃料和催化劑不是可修改的配方欄位。",
+  "vjrm.unbound": "此槽位尚未綁定。選擇 JSON 欄位後按「綁定欄位」。",
   "vjrm.changed": "已修改 %s",
   "vjrm.sending": "正在等待伺服器匯出結果……",
   "vjrm.exported": "已儲存：%s。請在伺服器手動執行 /reload 載入資料包。",
