@@ -71,6 +71,7 @@ public final class RecipeEditorScreen extends Screen {
         try{
             if(!selected.path().getFirst().equals("$crafting"))saveProfile(store->store.bind(document.type(),profileLayout(),index,selected.label()));
             manualBindings.put(index,selected.label());repeatedBindings.remove(selected.label());bindings.put(selectedSlot,selected);status=t("bound",selected.label());
+            if(usingSourceLayout){sourceBindings.put(index,selected);clearedSourceSlots.remove(selectedSlot);}
         }catch(IllegalArgumentException ex){status=t("profiles.error");}
     }
     private void resetProfile() {
@@ -86,7 +87,8 @@ public final class RecipeEditorScreen extends Screen {
     private RecipeDocument sourceDocument;
     private boolean usingSourceLayout;
     private final Map<String,List<Field>> repeatedBindings=new HashMap<>();
-    private final Map<Integer,String> sourceBindings=new HashMap<>();
+    private final Map<Integer,Field> sourceBindings=new HashMap<>();
+    private final Set<Slot> clearedSourceSlots=new HashSet<>();
     private float uiScale=1;
     private ItemStack draggedInventory=ItemStack.EMPTY;
     private double dragStartX,dragStartY;
@@ -222,7 +224,7 @@ public final class RecipeEditorScreen extends Screen {
     private void refresh() {
         restoreProfileFields();
         String path=selected==null?null:selected.label();fields=document.fields();selected=fields.stream().filter(f->f.label().equals(path)).findFirst().orElse(fields.isEmpty()?null:fields.getFirst());
-        layout=null;bindings.clear();repeatedBindings.clear();selectedSlot=null;
+        layout=null;bindings.clear();repeatedBindings.clear();clearedSourceSlots.clear();selectedSlot=null;
         try {if(minecraft.level!=null){
             Recipe<?> recipe=GtRecipeSupport.freshPreview(document.decode(minecraft.level.registryAccess()));layout=RecipePreview.layout(recipe,RecipePreview.proxy(preferred,document.type())?null:preferred,document).orElse(null);usingSourceLayout=false;
             if(layout==null&&preferred!=null&&sourceDisplay!=null){layout=RecipePreview.sourceLayout(preferred,sourceDisplay).orElse(null);usingSourceLayout=layout!=null;}
@@ -267,18 +269,23 @@ public final class RecipeEditorScreen extends Screen {
             slots.stream().filter(slot->slot.getRole()==Role.OUTPUT).findFirst().ifPresent(slot->findField("results/0").ifPresent(f->bindings.put(slot,f)));
         }
         bindCreateProcessing(slots);
+        var matching=usingSourceLayout?sourceDocument:document;
+        var matchFields=usingSourceLayout?sourceDocument.fields():fields;
         for(int i=0;i<slots.size();i++){
             var s=slots.get(i);String explicit=manualBindings.get(i);
             if(explicit!=null){repeatedBindings.remove(explicit);fields.stream().filter(f->f.label().equals(explicit)).findFirst().ifPresent(f->bindings.put(s,f));continue;}
             if(s.fieldPath()!=null){if(s.fieldPath().startsWith("$crafting/"))bindings.put(s,new Field(List.of("$crafting",s.fieldPath().substring(10)),false,false));else findField(s.fieldPath()).ifPresent(f->bindings.put(s,f));continue;}
             if(bindings.containsKey(s)||s.getRole()==Role.CATALYST||s.getRole()==Role.RENDER_ONLY)continue;
             if(usingSourceLayout&&sourceBindings.containsKey(i)){
-                String path=sourceBindings.get(i);fields.stream().filter(f->f.label().equals(path)).findFirst().ifPresent(f->bindings.put(s,f));continue;
+                findField(sourceBindings.get(i).label()).ifPresent(f->bindings.put(s,f));continue;
             }
             boolean output=s.getRole()==Role.OUTPUT;
-            var matching=usingSourceLayout?sourceDocument:document;
-            var candidates=matching.fields().stream().filter(f->fields.stream().anyMatch(current->current.label().equals(f.label()))).filter(f->f.output()==output && s.getAllIngredients().anyMatch(v->matching.matches(f,v.getIngredient(),minecraft.level.registryAccess()))).toList();
-            if(candidates.size()==1)bindings.put(s,candidates.getFirst());
+            var candidates=matchFields.stream().filter(f->f.output()==output && s.getAllIngredients().anyMatch(v->matching.matches(f,v.getIngredient(),minecraft.level.registryAccess()))).toList();
+            if(candidates.size()==1){
+                var field=candidates.getFirst();
+                if(usingSourceLayout)sourceBindings.put(i,field);
+                findField(field.label()).ifPresent(f->bindings.put(s,f));
+            }
             else if(!output && !usingSourceLayout && Set.of("create:mixing","create:compacting").contains(document.type())){
                 // Basin pages combine equal item ingredients into a single counted slot.
                 var grouped=candidates.stream().filter(f->!f.fluid()&&f.path().size()==2&&f.path().getFirst().equals("ingredients")).toList();
@@ -286,10 +293,22 @@ public final class RecipeEditorScreen extends Screen {
                     bindings.put(s,grouped.getFirst());repeatedBindings.put(grouped.getFirst().label(),grouped);
                 }
             }
-            if(usingSourceLayout&&bindings.containsKey(s))sourceBindings.put(i,bindings.get(s).label());
         }
         if(vanillaGrid && (recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe) && ins.size()==9) {
             for(int i=0;i<ins.size();i++)if(ins.get(i).isEmpty()&&ins.get(i).fieldPath()==null&&!bindings.containsKey(ins.get(i)))bindings.put(ins.get(i),new Field(List.of("$crafting",Integer.toString(i)),false,false));
+        }
+        if(usingSourceLayout){
+            // A removed ingredient can leave metadata such as count behind. Clear only slots
+            // that lost a known input binding, preserving unrelated viewer decorations.
+            for(int i=0;i<slots.size();i++){
+                var slot=slots.get(i);
+                if(slot.getRole()!=Role.INPUT)continue;
+                var current=bindings.get(slot);
+                if(current!=null){sourceBindings.put(i,current);continue;}
+                var previous=sourceBindings.get(i);
+                if(previous==null||previous.output()||previous.raw()||previous.path().getFirst().equals("$crafting"))continue;
+                clearedSourceSlots.add(slot);
+            }
         }
     }
     private void bindCreateProcessing(List<Slot> slots){
@@ -319,6 +338,7 @@ public final class RecipeEditorScreen extends Screen {
     public boolean proxyRecipe(){return RecipePreview.proxy(preferred,document.type());}
     public Component sourceDescription(){return t(proxyRecipe()?"proxy_source":"source_type",RecipePreview.typeLabel(document.type(),proxyRecipe()?null:preferred!=null?preferred:layout==null?null:layout.getRecipeCategory()),preferred==null?"":RecipePreview.typeLabel(preferred.getRecipeType().getUid().toString(),preferred));}
     private void overrideSourceSlots(){
+        for(var slot:clearedSourceSlots)slot.override(List.of());
         for(var entry:bindings.entrySet()){
             try{var values=document.values(entry.getValue(),minecraft.level.registryAccess());if(!values.isEmpty())entry.getKey().override(values);}catch(RuntimeException ignored){ }
         }
@@ -338,6 +358,7 @@ public final class RecipeEditorScreen extends Screen {
             saveProfile(store->store.removeField(document.type(),path));
             document.removeManualField(path);
             manualBindings.values().removeIf(label->label.equals(com.pureneko.vjrm.recipe.JsonFieldPaths.label(path)));
+            sourceBindings.values().removeIf(field->field.path().equals(path));
             selected=null;status=t("manual.removed");
         },this::resetProfile));
     }
@@ -401,18 +422,34 @@ public final class RecipeEditorScreen extends Screen {
         minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.VILLAGER_NO,1f));
     }
     private void remove(double x,double y){
-        if(selected==null)return;
+        if(selected==null||selectedSlot==null)return;
+        var role=selectedSlot.getRole();
+        if(role==Role.CATALYST||role==Role.RENDER_ONLY){reject(t(role==Role.CATALYST?"error.catalyst":"error.display_slot"),x,y);return;}
         if(selected.path().getFirst().equals("$crafting")){reject(t("error.empty_slot"),x,y);return;}
-        if(selected.output()&&!gtMode()){reject(t("error.output_required"),x,y);return;}
-        boolean removable=gtMode()&&selected.path().size()==4||selected.path().size()==2&&(selected.path().getFirst().equals("key")||selected.path().getFirst().equals("ingredients"));
-        if(!removable){reject(t("error.required"),x,y);return;}
+        if(!gtMode()){
+            if(role==Role.OUTPUT||selected.output()){reject(t("error.output_required"),x,y);return;}
+            // A mod may show one list of alternatives across several distinct slots.
+            boolean knownInput=selected.path().size()==2&&Set.of("key","ingredients").contains(selected.path().getFirst());
+            if(selected.raw()||!knownInput&&(selectedSlot.getDisplayedIngredient().isEmpty()||Collections.frequency(bindings.values(),selected)>1)){
+                reject(t("error.required"),x,y);return;
+            }
+        }
+        if(!gtMode()&&document.manualFields().contains(selected)){
+            try{
+                if(document.values(selected,minecraft.level.registryAccess()).isEmpty()){reject(t("error.required"),x,y);return;}
+            }catch(RuntimeException ex){reject(t("error.required"),x,y);return;}
+        }
         var old=document.json();
         try{
             var group=new ArrayList<>(repeatedBindings.getOrDefault(selected.label(),List.of(selected)));Collections.reverse(group);
             for(var f:group)document.remove(f);
             try{document.decode(minecraft.level.registryAccess());}catch(RuntimeException ex){document.replace(old);reject(t("error.last_input",ex.getMessage()),x,y);return;}
-            manualBindings.clear();refresh();status=t("changed",gtMode()?"JS":"JSON");clickReason=null;
+            resetSelection();refresh();status=t("changed",gtMode()?"JS":"JSON");
         }catch(RuntimeException ex){document.replace(old);reject(t("error.invalid",ex.getMessage()),x,y);}
+    }
+    private void resetSelection(){
+        selected=null;manualBindings.clear();clickReason=null;
+        valueBox.setValue("");countBox.setValue("1");
     }
     private boolean gtMode(){return GtRecipeSupport.isDocument(document.json());}
     private String script(){
@@ -426,8 +463,8 @@ public final class RecipeEditorScreen extends Screen {
             if(changed){preferred=null;sourceDisplay=null;sourceDocument=new RecipeDocument(draft.json());}
         }));
         else minecraft.setScreen(new JsonDraftScreen(this,document.json(),json->{
-            boolean changed=!document.type().equals(json.get("type").getAsString());document.replace(json);selected=null;manualBindings.clear();sourceBindings.clear();
-            if(changed){preferred=null;sourceDisplay=null;sourceDocument=new RecipeDocument(json);}
+            boolean changed=!document.type().equals(json.get("type").getAsString());document.replace(json);resetSelection();status=t("changed","JSON");
+            if(changed){preferred=null;sourceDisplay=null;sourceBindings.clear();sourceDocument=new RecipeDocument(json);}
         }));
     }
     private void addGtField(boolean output){

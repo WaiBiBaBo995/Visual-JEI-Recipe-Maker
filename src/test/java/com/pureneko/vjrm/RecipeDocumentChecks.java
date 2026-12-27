@@ -23,6 +23,7 @@ public final class RecipeDocumentChecks {
         checks+=FieldProfileChecks.run();
         checks+=DatapackManagementChecks.run();
         checks+=ItemPredicateChecks.run(registries);
+        checks+=inputRemovalChecks();
         IngredientDataChecks.run(registries);
         IngredientDataChecks.export(helper.getLevel().getServer());
 
@@ -187,5 +188,39 @@ public final class RecipeDocumentChecks {
             throw new UnsupportedOperationException(method.getName());
         });
         com.pureneko.vjrm.network.DatapackManagementNetwork.handle(request,context);return java.util.Objects.requireNonNull(result.get(),"Missing datapack management response");
+    }
+    private static int inputRemovalChecks(){
+        var original=JsonParser.parseString("""
+            {"type":"test:machine","result":{"id":"minecraft:diamond"},
+             "inputs":[{"item":"minecraft:coal"},[{"item":"minecraft:stone"},{"item":"minecraft:dirt"}],{"item":"minecraft:iron_ingot"}],
+             "additives":[{"tag":"minecraft:logs"},{"item":"minecraft:redstone"}],
+             "sequence":[{"type":"create:deploying","ingredients":[{"item":"minecraft:stone"},{"item":"minecraft:coal"}],"results":[{"id":"minecraft:diamond"}]}],
+             "machine":{"fluid_input":{"id":"minecraft:water","amount":250},"time":100,"enabled":true,"conditions":[{"item":"minecraft:stone"}]},
+             "optional/slot":{"item":"minecraft:emerald"}}
+            """).getAsJsonObject();
+        var doc=new RecipeDocument(original);
+        if(doc.fields().stream().anyMatch(f->f.label().startsWith("inputs/1/")))throw new AssertionError("Alternatives split into separate slots");
+        for(String label:java.util.List.of("inputs/1","additives/0","sequence/0/ingredients/1","machine/fluid_input","optional~1slot")){
+            doc.remove(doc.fields().stream().filter(f->f.label().equals(label)).findFirst().orElseThrow());
+        }
+        var expected=original.deepCopy();
+        expected.getAsJsonArray("inputs").remove(1);expected.getAsJsonArray("additives").remove(0);
+        expected.getAsJsonArray("sequence").get(0).getAsJsonObject().getAsJsonArray("ingredients").remove(1);
+        expected.getAsJsonObject("machine").remove("fluid_input");expected.remove("optional/slot");
+        if(!doc.json().equals(expected))throw new AssertionError("Removal changed unrelated machine data");
+        var raw=new RecipeDocument.Field(java.util.List.of("machine","time"),false,false,"",true);
+        doc.addManualField(raw);
+        for(var protectedField:java.util.List.of(raw,doc.fields().stream().filter(RecipeDocument.Field::output).findFirst().orElseThrow())){
+            try{doc.remove(protectedField);throw new AssertionError("Deleted protected field "+protectedField.label());}
+            catch(IllegalArgumentException expectedFailure){if(!doc.json().equals(expected))throw new AssertionError("Rejected removal changed JSON");}
+        }
+        for(String key:java.util.List.of("time","enabled","conditions")){
+            var parameter=new RecipeDocument.Field(java.util.List.of("machine",key),false,false);
+            doc.addManualField(parameter);
+            try{doc.remove(parameter);throw new AssertionError("Deleted manually bound parameter "+parameter.label());}
+            catch(IllegalArgumentException expectedFailure){if(!doc.json().equals(expected))throw new AssertionError("Manual protection changed JSON");}
+        }
+        System.out.println("PASS machine input removal, alternatives, fluid, escaped keys and protected fields");
+        return 7;
     }
 }

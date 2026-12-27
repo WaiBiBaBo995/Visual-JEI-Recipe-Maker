@@ -17,6 +17,7 @@ public final class EmiJemiChecks {
         var mc=Minecraft.getInstance();
         var converted=EmiApi.getRecipeManager().getRecipes().stream().filter(JemiRecipe.class::isInstance).map(r->(JemiRecipe<?>)r).filter(r->r.category.getRecipeType().getUid().toString().equals("vjrm_verify:test_machine")).findFirst().orElseThrow(()->new AssertionError("JEMI did not convert the test JEI category"));
         var holder=converted.getBackingRecipe();var document=RecipeDocument.copy(holder.value(),mc.level.registryAccess());
+        SourceSlotChecks.run(document,converted.getCategory(),converted);
         var editor=new RecipeEditorScreen(document,RecipePreview.category(converted.getCategory()),"vjrm:jemi_machine",null,converted);mc.setScreen(editor);
         var layout=(RecipePreview.Layout)field(editor,"layout");check(layout instanceof EmiNativePreview,"JEMI full widget tree was not selected");
         editor.accept(document.fields().stream().filter(f->f.output()).findFirst().orElseThrow(),new ItemStack(Items.EMERALD));

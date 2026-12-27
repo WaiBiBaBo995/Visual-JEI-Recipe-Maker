@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import java.util.*;
 
 /** Reproduces Astral Sorcery: raw Recipe values, no getRegistryName override. */
@@ -20,11 +21,14 @@ public final class RawRecipeJeiChecks implements IModPlugin {
     public ResourceLocation getPluginUid(){return ResourceLocation.fromNamespaceAndPath("vjrm_verify","raw_recipe_plugin");}
     public void registerCategories(IRecipeCategoryRegistration registration){registration.addRecipeCategories(CATEGORY);}
     public void registerRecipes(IRecipeRegistration registration){
-        if(Minecraft.getInstance().level!=null)registration.addRecipes(TYPE,List.of(recipe()));
+        // The datapack UI test temporarily disables this recipe and reloads JEI.
+        if(Minecraft.getInstance().level!=null)source().ifPresent(recipe->registration.addRecipes(TYPE,List.of(recipe)));
     }
-    public static Recipe<?> recipe(){return Minecraft.getInstance().level.getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("vjrm","source_check")).orElseThrow().value();}
+    private static Optional<Recipe<?>> source(){return Minecraft.getInstance().level.getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("vjrm","source_check")).map(holder->holder.value());}
+    public static Recipe<?> recipe(){return source().orElseThrow();}
     public static final class Category implements IRecipeCategory<Recipe<?>> {
         public RecipeType<Recipe<?>> getRecipeType(){return TYPE;}
+        @Override public boolean isHandled(Recipe<?> recipe){return recipe instanceof ShapedRecipe;}
         public Component getTitle(){return Component.literal("Raw recipe without category ID");}
         public mezz.jei.api.gui.drawable.IDrawable getIcon(){return null;}
         public int getWidth(){return 160;}

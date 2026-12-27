@@ -30,6 +30,7 @@ public final class EmiLayoutChecks {
         var cooked=(EmiCookingRecipe)((RecipePreview.Layout)field(cookEditor,"layout")).nativeLayout();
         check(((net.minecraft.world.item.crafting.AbstractCookingRecipe)field(cooked,"recipe")).getCookingTime()==321,"Cooking animation kept stale time");
         var original=VerificationEmiPlugin.display;var holder=mc.level.getRecipeManager().byKey(original.getId()).orElseThrow();var document=RecipeDocument.copy(holder.value(),mc.level.registryAccess());
+        SourceSlotChecks.run(document,original.getCategory(),original);
         var editor=new RecipeEditorScreen(document,RecipePreview.category(original.getCategory()),"vjrm:emi_machine",null,original);mc.setScreen(editor);
         check((boolean)field(editor,"usingSourceLayout"),"Native modded source layout was not selected");
         editor.accept(document.fields().stream().filter(f->f.output()).findFirst().orElseThrow(),new ItemStack(Items.EMERALD));

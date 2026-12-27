@@ -1,6 +1,6 @@
 # Visual JEI Recipe Maker
 
-[![Version](https://img.shields.io/badge/version-1.0.5-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.6-blue)](CHANGELOG.md)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62b47a)](#installation)
 [![Loader](https://img.shields.io/badge/loader-NeoForge-orange)](#installation)
 
@@ -24,7 +24,7 @@ matching Forge and Fabric branches.
 
 - [Installation](#installation)
 - [Quick start](#quick-start)
-- [What's new in 1.0.5](#whats-new-in-105)
+- [What's new in 1.0.6](#whats-new-in-106)
 - [Editing recipes](#editing-recipes)
 - [Exporting and applying recipes](#exporting-and-applying-recipes)
 - [Managing recipes and datapacks](#managing-recipes-and-datapacks)
@@ -73,11 +73,11 @@ JEI `19.27.0.350` and EMI `1.1.24+1.21.1`.
 > In Controls → Visual JEI Recipe Maker, bind **Show/Hide JEI/EMI Recipe Copy Button**
 > (unbound by default), then use that key to toggle visibility.
 
-## What's new in 1.0.5
+## What's new in 1.0.6
 
-- Manage local/world datapacks and disable original JSON recipes without changing upstream files.
-- Double-click recipe entries to edit; use name dialogs, hierarchical Back navigation and pack-name completions.
-- Configurable backup retention; ZIP exports; all six editions updated to **1.0.5**.
+- Delete an input in the JSON editor or by right-clicking its slot. Fixed layouts clear the old icon and tooltip, and remaining ingredients follow their updated array positions.
+- Right-click now works for bound entries in nested input arrays and optional ingredient fields. If the recipe requires the input, the editor keeps the original draft and explains why.
+- Unbound slots now show binding instructions. Fuel and catalyst hints appear only on the corresponding display slots.
 
 ## Managing recipes and datapacks
 
@@ -106,9 +106,10 @@ Local settings live in `config/vjrm-client.toml`, with backups in `config/vjrm/b
 - Enter tags such as `#minecraft:logs` for fields that support tags, including output predicates
   such as Immersive Engineering's `results/0/basePredicate`. Replacing a predicate with an item ID
   keeps its `item` format and enclosing `count`; ordinary `id` stack outputs require an item ID.
-  Right-click removes editable crafting
-  inputs, and empty crafting slots can be filled again. Required fields and the last input remain
-  subject to serializer validation; invalid edits roll back.
+- Right-click a bound input to remove its array entry or optional ingredient field. If the recipe
+  requires the input, the editor restores it and explains why. You can refill empty crafting slots.
+  After a right-click or JSON deletion, fixed layouts clear slots whose inputs were removed and
+  show the remaining ingredients at their updated paths.
 - A **yellow border** marks a slot that needs a field mapping. Select the slot, choose the field
   above the recipe diagram, and click **Bind Slot**. Fuel, catalysts, and display-only slots are
   not exportable ingredients.

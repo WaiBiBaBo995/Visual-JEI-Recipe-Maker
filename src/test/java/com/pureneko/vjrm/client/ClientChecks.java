@@ -87,6 +87,7 @@ public final class ClientChecks {
                         RecipeSources.request(ResourceLocation.fromNamespaceAndPath("vjrm","test_machine"),document->{
                             try{
                                 var holder=mc.level.getRecipeManager().getAllRecipesFor(com.pureneko.vjrm.TestMachineRecipe.TYPE).getFirst();
+                                SourceSlotChecks.run(document,VerificationJeiPlugin.CATEGORY,new VerificationJeiPlugin.Display(holder));
                                 editor=new RecipeEditorScreen(document,VerificationJeiPlugin.CATEGORY,"vjrm:ui_machine",null,new VerificationJeiPlugin.Display(holder));mc.setScreen(editor);
                                 check((boolean)field(editor,"usingSourceLayout"),"Wrapper layout fallback was not used");
                                 var target=editor.dropTargets(new ItemStack(Items.EMERALD)).stream().filter(t->t.field().output()).findFirst().orElseThrow();

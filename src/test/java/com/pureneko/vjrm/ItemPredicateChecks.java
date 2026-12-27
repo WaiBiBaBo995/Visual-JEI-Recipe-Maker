@@ -27,6 +27,7 @@ public final class ItemPredicateChecks {
         int checks=0;
         var ops=registries.createSerializationContext(JsonOps.INSTANCE);
         var doc=document(ARC_FURNACE);
+        check(doc.fields().stream().noneMatch(f->f.path().contains("neoforge:conditions")),"Recipe conditions were exposed as removable inputs");checks++;
         var output=doc.fields().stream().filter(f->f.label().equals("results/0/basePredicate")).findFirst().orElseThrow();
         check(output.output()&&doc.quantity(output)==2,"Sized output predicate lost its role or enclosing count");checks++;
         var unchanged=doc.json();
