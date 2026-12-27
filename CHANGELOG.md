@@ -1,5 +1,10 @@
 # Changelog -English-
 
+## 1.0.7 — 2026-12-27
+
+- Edit Create heat, held-item consumption and mirrored crafting directly beside the JEI or EMI preview. Choose a deployer step to edit it independently.
+- Forge 1.20.1 uses `heatRequirement`, `keepHeldItem` and `acceptMirrored`. Missing mirror settings default to allowed. Vanilla proxy recipes keep their source format.
+
 ## 1.0.6 — 2026-12-26
 
 - Delete an input in the JSON editor or by right-clicking its slot. Fixed layouts clear the old icon and tooltip, and remaining ingredients follow their updated array positions.
@@ -158,6 +163,11 @@ Historical installation: replace old VJRM with the matching 0.5.0 JAR and instal
 Historical test results describe the corresponding releases; they are not new runtime verification of 1.0.3.
 
 # 更新记录 -中文-
+
+## 1.0.7 — 2026-12-27
+
+- 在 JEI 或 EMI 预览旁切换 Create 配方的加热要求、手持物品消耗和镜像匹配。序列组装可单独选择机械手工序。
+- Forge 1.20.1 使用 `heatRequirement`、`keepHeldItem` 和 `acceptMirrored`。未设置镜像选项时默认允许匹配。原版代理配方保留来源格式。
 
 ## 1.0.6 — 2026-12-26
 

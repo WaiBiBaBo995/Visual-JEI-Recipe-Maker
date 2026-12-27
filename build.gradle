@@ -98,3 +98,11 @@ tasks.named('processResources') {
     inputs.property 'mod_version', mod_version
     filesMatching('META-INF/*mods.toml') { expand mod_version: mod_version }
 }
+
+tasks.register('checkCreateConditions', JavaExec) {
+    group = 'verification'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.pureneko.vjrm.recipe.CreateConditionsChecks'
+}
+tasks.named('check') { dependsOn 'checkCreateConditions' }

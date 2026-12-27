@@ -1,15 +1,15 @@
-# Visual JEI Recipe Maker 1.0.6 -English-
+# Visual JEI Recipe Maker 1.0.7 -English-
 
-## New in 1.0.6
+## New in 1.0.7
 
-- Delete an input in the JSON editor or by right-clicking its slot. Fixed layouts clear the old icon and tooltip, and remaining ingredients follow their updated array positions.
-- Right-click now works for bound entries in nested input arrays and optional ingredient fields. If the recipe requires the input, the editor keeps the original draft and explains why.
-- Unbound slots now show binding instructions. Fuel and catalyst hints appear only on the corresponding display slots.
+- In the VJRM editor, use the dropdown next to the JEI or EMI preview to change Create recipe conditions. Mixing and compacting offer three heat levels. Deploying and item application let you keep the held item. Mechanical crafting lets you allow or forbid mirrored patterns.
+- In sequenced assembly, use the arrows to select a deployer step by its position in the full sequence. Each step has its own held-item setting.
+- Changes update the JSON draft and datapack export. If a viewer can only show the original layout, use the value in the dropdown. Vanilla recipes displayed through Create keep their original type and do not show Create controls.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full history and [COMPATIBILITY.md](COMPATIBILITY.md)
 for platform-specific integrations.
 
-This branch targets **Minecraft 1.20.1 / Forge**, version **1.0.6**.
+This branch targets **Minecraft 1.20.1 / Forge**, version **1.0.7**.
 
 ## GTCEu / KubeJS
 
@@ -21,7 +21,7 @@ The generated declaration uses `ServerEvents.recipes(event => { event.recipes["g
 
 Scripts are written relative to the client/server installation root at `kubejs/server_scripts/vjrm/<namespace>/<recipe-path>.js`. For example, `vjrm:chemical_reactor/test` maps to `kubejs/server_scripts/vjrm/vjrm/chemical_reactor/test.js`. Machine-type ID prefixes are normalized to avoid duplication. Server exports still check permissions, frequency, decoding, path scope, and explicit overwriting. Restart or reload KubeJS recipes to apply exported scripts. Ordinary recipes retain JSON/datapack export. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
-Minecraft 1.20.1 Forge edition, version **1.0.6**. Requires Java 17 and Forge 47.1.1+. On the client, install JEI 15.74.0.225 or EMI 1.1.24+1.20.1, or both. This branch is an independent project; NeoForge 1.21.1 is on `main`.
+Minecraft 1.20.1 Forge edition, version **1.0.7**. Requires Java 17 and Forge 47.1.1+. On the client, install JEI 15.74.0.225 or EMI 1.1.24+1.20.1, or both. This branch is an independent project; NeoForge 1.21.1 is on `main`.
 
 ## Installation and Usage
 
@@ -72,7 +72,7 @@ There is no general recipe JSON encoder in 1.20.1. A mod's serializer determines
 
 ## Build and Verification
 
-Use Java 17 in this branch:
+Use Java 17. The build runs `checkCreateConditions` to verify the Create JSON fields, defaults and per-step changes without loading Create.
 
 ```powershell
 .\gradlew.bat build
@@ -105,19 +105,18 @@ Each branch is an independent project. Install the JAR matching both Minecraft a
 | 26.1.2 | Fabric | [fabric-26.1.2](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/fabric-26.1.2) | 25 |
 | 26.1.2 | NeoForge | [neoforge-26.1.2](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/neoforge-26.1.2) | 25 |
 
-Version **1.0.6** improves input removal and slot previews. See [CHANGELOG.md](CHANGELOG.md) for history.
 
-# Visual JEI Recipe Maker 1.0.6 -中文-
+# Visual JEI Recipe Maker 1.0.7 -中文-
 
-## 1.0.6 更新
+## 1.0.7 更新
 
-- 在 JSON 中删除原料或右键移除后，固定布局会清空多余槽位的旧图标和悬停提示，剩余原料按新的数组位置显示。
-- 右键移除支持已绑定的嵌套输入数组项和可选原料字段。若配方要求保留该输入，编辑器会保留原草稿并说明原因。
-- 未绑定槽位只提示如何绑定字段。燃料和催化剂提示仅在对应的展示槽位出现。
+- 在 VJRM 编辑器中，点击 JEI 或 EMI 配方预览旁的下拉列表即可修改 Create 专属条件。工作盆的混合搅拌和塑形可选择无需加热、加热或超级加热。机械手和手动物品使用配方可选择正常消耗或保留手持物品。动力合成可允许或禁止镜像匹配。
+- 序列组装用左右箭头切换机械手步骤，编号对应整条工序中的实际位置。每一步单独设置是否保留手持物品。
+- 修改会同步到 JSON 草稿和导出的数据包。若预览只能显示原图，请以列表中的当前值为准。通过 Create 页面展示的原版配方保留原类型，隐藏 Create 条件。
 
 完整历史见 [CHANGELOG.md](CHANGELOG.md)，平台限定的兼容功能见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
-当前分支适用于 **Minecraft 1.20.1 / Forge**，模组版本为 **1.0.6**。
+当前分支适用于 **Minecraft 1.20.1 / Forge**，模组版本为 **1.0.7**。
 
 ## GTCEu / KubeJS
 
@@ -125,7 +124,7 @@ Version **1.0.6** improves input removal and slot previews. See [CHANGELOG.md](C
 
 GT 页使用「编辑 JS」「JS 字段」「添加输入」「添加输出」及两个脚本导出按钮。生成的 `merge` 声明保留完整配方数据，编辑回填仅解析声明，不执行 JS。脚本写入客户端或服务端安装根目录的 `kubejs/server_scripts/vjrm/<命名空间>/<配方路径>.js`；重启或重载 KubeJS 配方后生效。普通配方仍使用 JSON 和数据包导出。安装、操作、路径及权限细节见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
-1.0.6 的 Minecraft 1.20.1 Forge 移植版。Java 17，Forge 47.1.1+；客户端安装 JEI 15.74.0.225 或 EMI 1.1.24+1.20.1，任选一个，也可以同时安装。此分支为独立工程，1.21.1 NeoForge 工程位于 `main` 分支。
+使用 Java 17 和 Forge 47.1.1+。客户端安装 JEI 15.74.0.225 或 EMI 1.1.24+1.20.1，任选一个，也可以同时安装。此分支为独立工程，1.21.1 NeoForge 工程位于 `main` 分支。
 
 ## 安装与使用
 
@@ -175,7 +174,7 @@ EMI 页面使用原配方的完整 `EmiRecipe.addWidgets`，保留背景、箭�
 
 ## 构建与验证
 
-使用 Java 17，在此目录执行：
+使用 Java 17。构建时会运行 `checkCreateConditions`，检查 Create 的 JSON 字段、默认值和各工序的独立修改。此项检查无需安装 Create。
 
 ```powershell
 .\gradlew.bat build
@@ -203,7 +202,7 @@ EMI 客户端验证会关闭配方装饰器，从真实配方页点击书本按�
 
 本次 GTCEu / Thaumaturge 兼容的具体用法见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
-1.0.6 改进了右键移除原料和槽位预览。完整更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+完整更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 版本与分支
 

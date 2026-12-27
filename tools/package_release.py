@@ -29,13 +29,22 @@ with zipfile.ZipFile(SOURCE) as jar:
     classes = [n for n in names if n.endswith('.class')]
     assert classes and all(struct.unpack('>H', jar.read(n)[6:8])[0] == MAJOR for n in classes), 'Incorrect Java target'
     assert not any('Checks' in n or 'Verification' in n or 'TestMachine' in n or 'PortClientEntrypoint' in n or 'PortCheckEntrypoint' in n for n in names), 'Test fixtures in release'
-    assert not any(n.startswith(('mezz/', 'dev/emi/', 'mekanism/', 'data/vjrm/')) for n in names), 'Third-party code or test recipes in release'
+    assert not any(n.startswith(('mezz/', 'dev/emi/', 'mekanism/', 'com/simibubi/create/', 'data/vjrm/')) for n in names), 'Third-party code or test recipes in release'
+    assert 'com/pureneko/vjrm/recipe/CreateConditions.class' in names
+    assert 'com/pureneko/vjrm/client/CreateConditionPanel.class' in names
     for required in ('RecipeEditorScreen', 'JsonDraftScreen', 'ManualFieldScreen', 'NumericFieldsScreen', 'IngredientAnnotations', 'AnnotatedTextLayout', 'DatapackManagementScreen', 'DatapackNameScreen', 'DatapackNameBox', 'DatapackConflictScreen', 'DatapackManagementClient'):
         assert f'com/pureneko/vjrm/client/{required}.class' in names, f'Missing {required}'
     for required in ('export/ManagedDatapacks', 'export/DatapackOperations', 'network/DatapackManagementNetwork'):
         assert f'com/pureneko/vjrm/{required}.class' in names, f'Missing {required}'
+    condition_keys = (
+        'heat', 'heat.none', 'heat.heated', 'heat.superheated', 'heat.hint',
+        'keep', 'keep.false', 'keep.true', 'keep.hint', 'mirror', 'mirror.false',
+        'mirror.true', 'mirror.hint', 'unknown', 'step', 'previous', 'next', 'original',
+    )
     for lang, label in {'en_us':'Player inventory', 'zh_cn':'玩家物品栏', 'zh_tw':'玩家物品欄'}.items():
         data = json.loads(jar.read(f'assets/vjrm/lang/{lang}.json'))
+        for key in condition_keys:
+            assert data.get('vjrm.create.' + key, '').strip(), (lang, key)
         assert data['vjrm.inventory'] == label, (lang, data['vjrm.inventory'])
         assert 'vjrm.json.copy' in data and 'vjrm.bound' in data
         assert 'vjrm.manage.view.entries' in data and 'vjrm.manage.disable_question' in data
@@ -73,7 +82,7 @@ OUT.mkdir(exist_ok=True)
 target = OUT / f'{NAME}.jar'
 shutil.copy2(SOURCE, target)
 source_zip = OUT / f'{NAME}-sources.zip'
-files = [ROOT / name for name in ('.gitignore', 'build.gradle', 'gradle.properties', 'gradlew.bat', 'settings.gradle', 'README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'COMPATIBILITY.md')]
+files = [ROOT / name for name in ('.gitignore', 'LICENSE', 'build.gradle', 'gradle.properties', 'gradlew.bat', 'settings.gradle', 'README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'COMPATIBILITY.md')]
 for directory in ('src', 'gradle', 'tools', '.github'):
     files.extend(p for p in (ROOT / directory).rglob('*') if p.is_file() and '__pycache__' not in p.parts)
 with zipfile.ZipFile(source_zip, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
@@ -86,5 +95,5 @@ with zipfile.ZipFile(source_zip, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as 
             archive.write(file, 'visual-jei-recipe-maker/' + relative.as_posix())
 checksums = OUT / f'{NAME}.sha256'
 checksums.write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in (target, source_zip)),encoding='ascii')
-print(f'PASS: {MC} {LOADER}, {len(classes)} classes, Java class version {MAJOR}, exact metadata version {VERSION}, three inventory translations, no test/third-party code')
+print(f'PASS: {MC} {LOADER}, {len(classes)} classes, Java class version {MAJOR}, exact metadata version {VERSION}, Create controls and translations, no test/third-party code')
 print(target)
