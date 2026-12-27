@@ -1,19 +1,16 @@
-# Visual JEI Recipe Maker 1.0.5 -English-
+# Visual JEI Recipe Maker 1.0.6 -English-
 
-## New in 1.0.5
+## New in 1.0.6
 
-- Manage local/world packs, disable original JSON recipes, and double-click recipe entries to edit saved JSON.
-- Use pack-name completion, rename/move/restore dialogs, ZIP exports and configurable backup retention.
-
-- Preserve enchantments and custom item data when dragging ingredients, adding empty crafting slots, previewing, and exporting recipes.
-- Minecraft 1.20.1 uses native strict whole-NBT ingredients. Minecraft 1.21.1/26.1.2 matches each recorded component value exactly and allows additional component types; custom data is compared as a complete value.
-- Quantity-only edits preserve the original predicate. Replacing an item or switching to a tag rebuilds its conditions.
-- NeoForge 1.21.1 rejects ingredients with explicitly removed components and retains the previous recipe because its native format cannot express absence. Other component-era editions preserve removals. Exported recipes use the corresponding loader/API's native formats.
+- Delete an input in the JSON editor or by right-clicking its slot. Fixed layouts clear the old icon and tooltip, and remaining ingredients follow their updated array positions.
+- Right-click now works for bound entries in nested input arrays and optional ingredient fields. If the recipe requires the input, the editor keeps the original draft and explains why.
+- Unbound slots now show binding instructions. Fuel and catalyst hints appear only on the corresponding display slots.
+- NeoForge 26.1.2 uses `neoforge:never` for new recipe disables. To update a legacy `neoforge:false` entry, restore it in the manager, run `/reload`, then disable the recipe again and run `/reload`. Existing files are left untouched until you change them.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full history and [COMPATIBILITY.md](COMPATIBILITY.md)
 for platform-specific integrations.
 
-This branch targets **Minecraft 26.1.2 / NeoForge**, version **1.0.5**.
+This branch targets **Minecraft 26.1.2 / NeoForge**, version **1.0.6**.
 
 ## Thaumaturge
 
@@ -21,7 +18,7 @@ Available on **NeoForge 26.1.2** with JEI 29.x. Install Thaumaturge and its depe
 
 `components` arrays map to independent input slots. Duplicate materials bind by array position; alternatives within one entry remain one slot. Data component ingredient conditions are retained as whole ingredients, preventing inner aspect components from becoming extra slots. Replacements update the selected ingredient condition while retaining other recipe data. JSON editing/highlighting/copying and datapack export remain available. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
-Independent **Minecraft 26.1.2 NeoForge** edition, version **1.0.5**, using **Java 25**. Other Minecraft/loader editions are maintained on separate branches.
+Independent **Minecraft 26.1.2 NeoForge** edition, version **1.0.6**, using **Java 25**. Other Minecraft/loader editions are maintained on separate branches.
 
 Manual fields and slot bindings save automatically to `config/vjrm/field_profiles.json` in the
 client instance and restore across restarts, worlds, and servers. Fields match the recipe type;
@@ -76,23 +73,20 @@ Each branch is an independent project. Install the JAR matching both Minecraft a
 | 26.1.2 | Fabric | [fabric-26.1.2](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/fabric-26.1.2) | 25 |
 | 26.1.2 | NeoForge | [neoforge-26.1.2](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/neoforge-26.1.2) | 25 |
 
-Version **1.0.5** preserves ingredient NBT/components and quantity-only edits. See [CHANGELOG.md](CHANGELOG.md) for history.
+Version **1.0.6** improves input removal and slot previews. See [CHANGELOG.md](CHANGELOG.md) for history.
 
-# Visual JEI Recipe Maker 1.0.5 -中文-
+# Visual JEI Recipe Maker 1.0.6 -中文-
 
-## 1.0.5 更新
+## 1.0.6 更新
 
-- 同步本地／世界数据包管理、原配方禁用与双击配方编辑。
-- 支持数据包名称补全、重命名／移动／恢复弹窗、ZIP 导出和备份保留配置。
-
-- 修复拖入带附魔、自定义数据的原料后数据丢失，覆盖空合成槽添加、预览和配方导出。
-- Minecraft 1.20.1 使用原生严格 NBT 材料，整份 NBT 必须相同。1.21.1／26.1.2 要求记录的各组件值相同，允许额外组件类型；自定义数据按完整值比较。
-- 仅修改数量保留原条件，替换物品或改用标签时重建条件。
-- NeoForge 1.21.1 的原生格式不能表达组件缺失，遇到显式删除组件的原料时拒绝修改并保留原配方；其他组件版本保留删除条件。导出配方使用对应加载器／API 的原生材料格式。
+- 在 JSON 中删除原料或右键移除后，固定布局会清空多余槽位的旧图标和悬停提示，剩余原料按新的数组位置显示。
+- 右键移除支持已绑定的嵌套输入数组项和可选原料字段。若配方要求保留该输入，编辑器会保留原草稿并说明原因。
+- 未绑定槽位只提示如何绑定字段。燃料和催化剂提示仅在对应的展示槽位出现。
+- NeoForge 26.1.2 新增的禁用规则使用 `neoforge:never`。管理器仍能识别旧的 `neoforge:false` 条目，不会自动改写文件。如需更新旧规则，请在管理器中恢复配方并执行 `/reload`，再重新禁用并执行 `/reload`。
 
 完整历史见 [CHANGELOG.md](CHANGELOG.md)，平台限定的兼容功能见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
-当前分支适用于 **Minecraft 26.1.2 / NeoForge 1.0.5**。
+当前分支适用于 **Minecraft 26.1.2 / NeoForge**，模组版本为 **1.0.6**。
 
 ## Thaumaturge
 
@@ -141,7 +135,7 @@ JEI「复制到 VJRM 编辑器」书本按钮沿用默认隐藏设置。在游�
 
 本次 GTCEu / Thaumaturge 兼容的具体用法见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
-1.0.5：修复原料 NBT／组件丢失，仅修改数量时保留原条件。完整更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+1.0.6 改进了右键移除原料和槽位预览。完整更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 版本与分支
 

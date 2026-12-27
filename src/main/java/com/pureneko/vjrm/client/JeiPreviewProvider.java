@@ -77,12 +77,23 @@ final class JeiPreviewProvider implements RecipePreview.Provider {
             }
             return area;
         }
-        public RecipePreview.Role getRole(){return RecipePreview.Role.valueOf(slot.getRole().name());}
+        public RecipePreview.Role getRole(){
+            return switch(slot.getRole()){
+                case INPUT -> RecipePreview.Role.INPUT;
+                case OUTPUT -> RecipePreview.Role.OUTPUT;
+                case CRAFTING_STATION -> RecipePreview.Role.CATALYST;
+                case RENDER_ONLY -> RecipePreview.Role.RENDER_ONLY;
+            };
+        }
         public Stream<RecipePreview.Value> getAllIngredients(){return slot.getAllIngredients().map(i->new RecipePreview.Value(i.getIngredient()));}
         public Optional<RecipePreview.Value> getDisplayedIngredient(){return slot.getDisplayedIngredient().map(i->new RecipePreview.Value(i.getIngredient()));}
         public boolean isEmpty(){return slot.isEmpty();}
         @SuppressWarnings("removal") public List<net.minecraft.network.chat.Component> tooltip(){return IngredientTooltips.identify(slot.getTooltip(),getDisplayedIngredient().map(RecipePreview.Value::getIngredient).orElse(null));}
-        public void override(List<?> values){slot.createDisplayOverrides().addIngredientsUnsafe(values);}
+        public void override(List<?> values){
+            // JEI appends to any existing overrides, even across preview ticks.
+            slot.clearDisplayOverrides();
+            slot.createDisplayOverrides().addIngredientsUnsafe(values);
+        }
         public Object nativeSlot(){return slot;}
     }
 }

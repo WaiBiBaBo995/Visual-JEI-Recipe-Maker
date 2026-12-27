@@ -1,5 +1,12 @@
 # Changelog -English-
 
+## 1.0.6 — 2026-12-26
+
+- Delete an input in the JSON editor or by right-clicking its slot. Fixed layouts clear the old icon and tooltip, and remaining ingredients follow their updated array positions.
+- Right-click now works for bound entries in nested input arrays and optional ingredient fields. If the recipe requires the input, the editor keeps the original draft and explains why.
+- Unbound slots now show binding instructions. Fuel and catalyst hints appear only on the corresponding display slots.
+- NeoForge 26.1.2 now writes `neoforge:never` when disabling a recipe. The manager still recognizes legacy `neoforge:false` entries and leaves existing files unchanged.
+
 ## 1.0.5 — 2026-11-04
 
 - Manage generated local and world datapacks: browse recipes, edit, move, rename, delete with configurable backup retention, restore and download complete ZIP exports. Original mod/vanilla JSON remains untouched.
@@ -152,6 +159,13 @@ Historical installation: replace old VJRM with the matching 0.5.0 JAR and instal
 Historical test results describe the corresponding releases; they are not new runtime verification of 1.0.3.
 
 # 更新记录 -中文-
+
+## 1.0.6 — 2026-12-26
+
+- 在 JSON 中删除原料或右键移除后，固定布局会清空多余槽位的旧图标和悬停提示，剩余原料按新的数组位置显示。
+- 右键移除支持已绑定的嵌套输入数组项和可选原料字段。若配方要求保留该输入，编辑器会保留原草稿并说明原因。
+- 未绑定槽位只提示如何绑定字段。燃料和催化剂提示仅在对应的展示槽位出现。
+- 修复 NeoForge 26.1.2 重载禁用配方时的未知条件错误。新规则使用 `neoforge:never`，管理器仍能识别旧的 `neoforge:false` 条目，已有文件保持原样。
 
 ## 1.0.5 — 2026-11-04
 

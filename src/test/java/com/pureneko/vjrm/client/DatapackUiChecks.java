@@ -26,6 +26,7 @@ final class DatapackUiChecks {
             try{
                 if(error!=null)throw new AssertionError("Datapack reload failed",error);
                 check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,net.minecraft.resources.Identifier.parse("vjrm:source_check"))).isPresent()==present,"Reload did not apply disable/restore");
+                System.out.println("PASS vjrm:source_check "+(present?"restored":"disabled")+" after datapack reload");
             }catch(Throwable ex){reloadFailure=ex;}finally{reloaded=true;}
         }));
     }

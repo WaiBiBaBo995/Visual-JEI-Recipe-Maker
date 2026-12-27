@@ -49,6 +49,9 @@ public final class PortClientChecks {
             if(System.currentTimeMillis()-started>240000)throw new AssertionError("Client checks timed out at "+stage);
             if(mc.level==null||mc.player==null||mc.getOverlay()!=null||VjrmJeiPlugin.runtime()==null)return;
             if(stage==0){
+                // Keep hostile mobs from interrupting the UI flow in the verification world.
+                var server=mc.getSingleplayerServer();
+                if(server!=null)server.execute(()->server.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL,true));
                 stage=1;RecipeSources.request(SOURCE,doc->{
                     try{
                         check(doc.json().get("source_marker").getAsInt()==37,"Network lost original JSON");

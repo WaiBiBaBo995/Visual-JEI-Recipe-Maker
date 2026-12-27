@@ -1,7 +1,11 @@
 package com.pureneko.vjrm.export;
 
 import com.google.gson.*;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
+import net.neoforged.neoforge.common.conditions.ICondition;
+import net.neoforged.neoforge.common.conditions.NeverCondition;
 import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.FileTime;
@@ -185,12 +189,17 @@ public final class ManagedDatapacks {
         for(Pack p:backups()){Path path=backupPath(p.name);if(Files.getLastModifiedTime(path).toMillis()<=cutoff)deleteTree(path);}
     }
     public static JsonObject disabledJson(){
-        JsonObject json=new JsonObject(),condition=new JsonObject();condition.addProperty("type","neoforge:false");
-        JsonArray conditions=new JsonArray();conditions.add(condition);json.add("neoforge:conditions",conditions);return json;
+        JsonObject json=new JsonObject();
+        ICondition.writeConditions(JsonOps.INSTANCE,json,List.of(NeverCondition.INSTANCE));
+        return json;
     }
     public static boolean isDisabled(JsonObject json){
-        if(!json.has("neoforge:conditions")||!json.get("neoforge:conditions").isJsonArray())return false;
-        for(JsonElement e:json.getAsJsonArray("neoforge:conditions"))if(e.isJsonObject()&&e.getAsJsonObject().has("type")&&e.getAsJsonObject().get("type").getAsString().equals("neoforge:false"))return true;
+        if(!(json.get(ConditionalOps.DEFAULT_CONDITIONS_KEY) instanceof JsonArray conditions))return false;
+        for(JsonElement entry:conditions){
+            if(!(entry instanceof JsonObject condition)||!(condition.get("type") instanceof JsonPrimitive type)||!type.isString())continue;
+            // Older VJRM packs must remain visible and restorable without rewriting their files.
+            if(type.getAsString().equals("neoforge:never")||type.getAsString().equals("neoforge:false"))return true;
+        }
         return false;
     }
     public static Path recipeFile(Path pack,Identifier id) throws IOException {
