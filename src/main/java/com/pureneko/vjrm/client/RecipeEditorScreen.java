@@ -2,6 +2,7 @@ package com.pureneko.vjrm.client;
 
 import com.google.gson.*;
 import com.pureneko.vjrm.recipe.RecipeDocument;
+import com.pureneko.vjrm.recipe.CraftingGrid;
 import com.pureneko.vjrm.recipe.RecipeFieldProfiles;
 import com.pureneko.vjrm.recipe.JsonFieldPaths;
 import java.io.IOException;
@@ -26,7 +27,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.*;
 
 public final class RecipeEditorScreen extends VjrmScreen {
-    public record DropTarget(Rect2i area, Field field) { }
+    public record DropTarget(Rect2i area, Field field, Slot slot) { }
     private final Screen parent;
     private RecipeDocument document;
     private RecipeFieldProfiles profiles;
@@ -97,6 +98,9 @@ public final class RecipeEditorScreen extends VjrmScreen {
     private EditBox idBox, valueBox, countBox;
     private DatapackNameBox packBox;
     private String targetPack="vjrm_generated",overrideSource="",sourceRecipeId="";
+    private Button craftingButton;
+    private List<Slot> craftingSlots = List.of();
+    private final List<Integer> shapelessPositions = new ArrayList<>();
     private int packSuggestionEpoch;
     private boolean disabling;
     private Button fieldButton, overwriteButton, serverButton, clientButton;
@@ -129,6 +133,7 @@ public final class RecipeEditorScreen extends VjrmScreen {
     public int guiHeight(){return Math.round(panelHeight()*uiScale);}
     private int controlsY() { return panelY()+panelHeight()-226; }
     public void loadTemplate(RecipeDocument document,Object category,Object display){
+        shapelessPositions.clear();
         this.document=new RecipeDocument(document.json());sourceDocument=new RecipeDocument(document.json());preferred=RecipePreview.category(category);sourceDisplay=display;sourceBindings.clear();manualBindings.clear();selected=null;status=t("template_hint");
     }
     private Component t(String key,Object... args) {
@@ -153,14 +158,23 @@ public final class RecipeEditorScreen extends VjrmScreen {
         countBox=addRenderableWidget(new EditBox(font,x+w-49,c+22,49,18,t("amount")));countBox.setMaxLength(19);countBox.setValue(amount);countBox.setResponder(s->amount=s);
         int bw=(w-4)/2;
         button(x,c+44,bw,"apply",b->applyValue());
-        button(x+bw+4,c+44,w-bw-4,"json",b->minecraft.setScreen(new JsonDraftScreen(this,document.json(),j->{
-            boolean changedType=!document.type().equals(j.get("type").getAsString());document.replace(j);resetSelection();status=t("changed","JSON");
-            if(changedType){preferred=null;sourceDisplay=null;sourceBindings.clear();sourceDocument=new RecipeDocument(j);}
+        button(x+bw+4,c+44,w-bw-4,"json",b->minecraft.setScreen(new JsonDraftScreen(this,document.json(),json->{
+            boolean changed=!document.type().equals(json.get("type").getAsString());
+            if (!changed && document.type().equals(CraftingGrid.SHAPELESS)) {
+                var positions = CraftingGrid.remap(document.json().getAsJsonArray("ingredients"),
+                        json.getAsJsonArray("ingredients"), shapelessPositions);
+                shapelessPositions.clear();
+                shapelessPositions.addAll(positions);
+            }
+            document.replace(json);resetSelection();status=t("changed","JSON");
+            if(changed){shapelessPositions.clear();preferred=null;sourceDisplay=null;sourceBindings.clear();sourceDocument=new RecipeDocument(json);}
         })));
         overwriteButton=button(x,c+66,(w-4)/2,"overwrite.off",b->{overwrite=!overwrite;overwriteButton.setMessage(t(overwrite?"overwrite.on":"overwrite.off"));});overwriteButton.setMessage(t(overwrite?"overwrite.on":"overwrite.off"));
         packBox=addRenderableWidget(new DatapackNameBox(font,x+(w-4)/2+4,c+66,w-(w-4)/2-4,18));
         packBox.setMaxLength(64);packBox.setValue(targetPack);packBox.setHint(t("manage.name"));packBox.setResponder(s->{targetPack=s;packBox.changed();});packBox.setTooltip(Tooltip.create(t("manage.name")));
         serverButton=button(x,c+88,(w-4)/2,"export.server",b->export(false));clientButton=button(x+(w-4)/2+4,c+88,(w-4)/2,"export.client",b->export(true));
+        craftingButton = button(x + w - 80, y + 136, 80, "crafting.shaped", b -> toggleCrafting());
+        craftingButton.setTooltip(Tooltip.create(t("crafting.toggle")));
         refresh();RecipePreview.hooks().initialized(this);
         loadPackSuggestions();
     }
@@ -214,8 +228,35 @@ public final class RecipeEditorScreen extends VjrmScreen {
         if(layout==null)return List.of();
         return layout.getRecipeSlotsView().getSlotViews();
     }
+    private void toggleCrafting() {
+        if (craftingSlots.isEmpty()) return;
+        var before = document.json();
+        var previousPositions = List.copyOf(shapelessPositions);
+        try {
+            var grid = new CraftingGrid(before, shapelessPositions);
+            var candidate = grid.switched(document);
+            new RecipeDocument(candidate).decode(minecraft.level.registryAccess());
+            document.replace(candidate);
+            shapelessPositions.clear();
+            if (document.type().equals(CraftingGrid.SHAPELESS)) shapelessPositions.addAll(grid.positions());
+            resetSelection();
+            refresh();
+            if (layout == null || craftingSlots.isEmpty()) throw new IllegalArgumentException("vjrm.error.layout");
+            status = t("changed", craftingButton.getMessage());
+        } catch (RuntimeException ex) {
+            if (!document.json().equals(before)) {
+                document.replace(before);
+                shapelessPositions.clear();
+                shapelessPositions.addAll(previousPositions);
+                refresh();
+            }
+            status = t("error.invalid", ex.getMessage());
+        }
+    }
     private void refresh() {
         restoreProfileFields();
+        int selectedCell = craftingCell(selectedSlot);
+        craftingSlots = List.of();
         String path=selected==null?null:selected.label();fields=document.fields();selected=fields.stream().filter(f->f.label().equals(path)).findFirst().orElse(fields.isEmpty()?null:fields.getFirst());
         layout=null;bindings.clear();repeatedBindings.clear();clearedSourceSlots.clear();selectedSlot=null;
         try {if(minecraft.level!=null){
@@ -223,12 +264,34 @@ public final class RecipeEditorScreen extends VjrmScreen {
             if(layout==null&&preferred!=null&&sourceDisplay!=null){layout=RecipePreview.sourceLayout(preferred,sourceDisplay).orElse(null);usingSourceLayout=layout!=null;}
             if(layout==null){layout=RecipePreview.fallbackLayout(recipe,preferred,document).orElse(null);usingSourceLayout=false;}
             if(layout==null)status=t("error.layout");else{
+                if (!usingSourceLayout && (document.type().equals(CraftingGrid.SHAPED) || document.type().equals(CraftingGrid.SHAPELESS))
+                        && layout.getRecipeCategory().getRecipeType().getUid().toString().equals("minecraft:crafting")) {
+                    var inputs = drawSlots().stream().filter(slot -> slot.getRole() == Role.INPUT)
+                            .sorted(Comparator.comparingInt((Slot slot) -> slot.getRect().getY())
+                                    .thenComparingInt(slot -> slot.getRect().getX())).toList();
+                    if (inputs.size() == 9) craftingSlots = inputs;
+                }
                 var r=layout.getRect();int previewTop=panelY()+84,space=Math.max(20,controlsY()+18-previewTop-(usingSourceLayout?20:0));
-                previewScale=Math.min(1f,Math.min((panelWidth()-24f)/Math.max(1,r.getWidth()),space/(float)Math.max(1,r.getHeight())));
-                previewX=panelX()+(panelWidth()-Math.round(r.getWidth()*previewScale))/2;previewY=previewTop+(space-Math.round(r.getHeight()*previewScale))/2;layout.setPosition(0,0);restoreProfileBindings();buildBindings(recipe);
+                int sidebar = craftingSlots.isEmpty() ? 0 : craftingButton.getWidth();
+                int previewWidth = panelWidth() - (sidebar > 0 ? sidebar + 4 : 0);
+                previewScale=Math.min(1f,Math.min((previewWidth-24f)/Math.max(1,r.getWidth()),space/(float)Math.max(1,r.getHeight())));
+                previewX=panelX()+(previewWidth-Math.round(r.getWidth()*previewScale))/2;previewY=previewTop+(space-Math.round(r.getHeight()*previewScale))/2;layout.setPosition(0,0);restoreProfileBindings();buildBindings(recipe);
                 if(usingSourceLayout)overrideSourceSlots();
             }
-        }}catch(RuntimeException ex){status=t("error.invalid",ex.getMessage());}
+        }}catch(RuntimeException ex){layout=null;status=t("error.invalid",ex.getMessage());}
+        if (layout == null) craftingSlots = List.of();
+        craftingButton.visible = !craftingSlots.isEmpty();
+        if (craftingButton.visible) {
+            craftingButton.setMessage(t(document.type().equals(CraftingGrid.SHAPED) ? "crafting.shaped" : "crafting.shapeless"));
+            if (selectedCell >= 0 && path != null) {
+                var slot = craftingSlots.get(selectedCell);
+                var bound = bindings.get(slot);
+                if (bound != null && bound.label().equals(path)) {
+                    selectedSlot = slot;
+                    selected = bound;
+                }
+            }
+        }
         if(profileError!=null)status=profileError;
         updateField();if(clientButton!=null)clientButton.active=layout!=null;
         if(serverButton!=null)serverButton.active=layout!=null && minecraft.getConnection()!=null && minecraft.getConnection().hasChannel(RecipeNetwork.ExportRequest.TYPE);
@@ -237,7 +300,9 @@ public final class RecipeEditorScreen extends VjrmScreen {
         var slots=drawSlots();var ins=slots.stream().filter(s->s.getRole()==Role.INPUT).toList();
         boolean vanillaGrid=layout.getRecipeCategory().getRecipeType().getUid().toString().equals("minecraft:crafting");
         boolean mechanical=layout.getRecipeCategory().getRecipeType().getUid().toString().equals("create:mechanical_crafting");
-        if(recipe instanceof ShapedRecipe && (vanillaGrid && ins.size()==9 || mechanical) && document.json().has("key")){
+        if (!craftingSlots.isEmpty()) {
+            bindCraftingGrid();
+        } else if(recipe instanceof ShapedRecipe && (vanillaGrid && ins.size()==9 || mechanical) && document.json().has("key")){
             var rows=document.json().getAsJsonArray("pattern");int minX=Integer.MAX_VALUE,minY=Integer.MAX_VALUE,maxX=-1,maxY=-1;
             for(int y=0;y<rows.size();y++)for(int x=0;x<rows.get(y).getAsString().length();x++)if(rows.get(y).getAsString().charAt(x)!=' '){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
             int rw=maxX-minX+1,rh=maxY-minY+1;
@@ -317,6 +382,24 @@ public final class RecipeEditorScreen extends VjrmScreen {
             }
         }
     }
+    private void bindCraftingGrid() {
+        var json = document.json();
+        if (document.type().equals(CraftingGrid.SHAPELESS)) {
+            int count = json.getAsJsonArray("ingredients").size();
+            if (shapelessPositions.size() != count) {
+                shapelessPositions.clear();
+                for (int i = 0; i < count; i++) shapelessPositions.add(i);
+            }
+        }
+        var grid = new CraftingGrid(json, shapelessPositions);
+        for (int i = 0; i < craftingSlots.size(); i++) {
+            Field input = grid.input(i);
+            var values = input.path().getFirst().equals("$crafting") ? List.of() :
+                    document.values(input, minecraft.level.registryAccess());
+            craftingSlots.get(i).setCraftingInput(input.label(), values);
+            bindings.put(craftingSlots.get(i), input);
+        }
+    }
     private void bindCreateProcessing(List<Slot> slots){
         if(usingSourceLayout || !Set.of("create:mixing","create:compacting","create:crushing","create:milling","create:pressing","create:cutting","create:splashing","create:haunting","create:filling","create:emptying","create:deploying","create:item_application","create:sandpaper_polishing").contains(document.type()))return;
         boolean basin=Set.of("create:mixing","create:compacting").contains(document.type());
@@ -375,21 +458,34 @@ public final class RecipeEditorScreen extends VjrmScreen {
     }
     @SuppressWarnings("removal") private Rect2i screenRect(Slot slot){var r=slot.getRect();return new Rect2i(previewX+Math.round(r.getX()*previewScale),previewY+Math.round(r.getY()*previewScale),Math.max(1,Math.round(r.getWidth()*previewScale)),Math.max(1,Math.round(r.getHeight()*previewScale)));}
     public List<DropTarget> dropTargets(Object ingredient){
-        List<DropTarget> out=new ArrayList<>();for(var e:bindings.entrySet())if(accepts(e.getValue(),ingredient))out.add(new DropTarget(physical(screenRect(e.getKey())),e.getValue()));
-        if(selected!=null && accepts(selected,ingredient))out.add(new DropTarget(physical(new Rect2i(panelX()+8,controlsY()+22,panelWidth()-69,18)),selected));return out;
+        List<DropTarget> out=new ArrayList<>();for(var e:bindings.entrySet())if(accepts(e.getValue(),ingredient))out.add(new DropTarget(physical(screenRect(e.getKey())),e.getValue(),e.getKey()));
+        if(selected!=null && accepts(selected,ingredient))out.add(new DropTarget(physical(new Rect2i(panelX()+8,controlsY()+22,panelWidth()-69,18)),selected,selectedSlot));return out;
     }
     private Rect2i physical(Rect2i r){return new Rect2i(Math.round(r.getX()*uiScale),Math.round(r.getY()*uiScale),Math.max(1,Math.round(r.getWidth()*uiScale)),Math.max(1,Math.round(r.getHeight()*uiScale)));}
     private boolean accepts(Field f,Object ingredient){return !f.raw()&&(f.aspect()?com.pureneko.vjrm.recipe.AspectSupport.isStack(ingredient):!f.chemical().isEmpty()?ChemicalSupport.isStack(ingredient)&&f.chemical().equals(ChemicalSupport.stackKind(ingredient)):f.fluid()?ingredient instanceof FluidStack:ingredient instanceof ItemStack);}
-    public void accept(Field field,Object ingredient){accept(field,ingredient,false);}
-    private void accept(Field field,Object ingredient,boolean editQuantity){
+    private int craftingCell(Slot slot) { return slot == null ? -1 : craftingSlots.indexOf(slot); }
+    public void accept(DropTarget target, Object ingredient) {
+        accept(target.field(), ingredient, false, target.slot());
+    }
+    public void accept(Field field,Object ingredient){accept(field,ingredient,false,selectedSlot);}
+    private void accept(Field field,Object ingredient,boolean editQuantity,Slot slot){
         try{long n=editQuantity?Long.parseLong(amount):field.path().getFirst().equals("$crafting")?1:!field.chemical().isEmpty()?document.chemicalAmount(field):document.quantity(field);if(n<1)throw new IllegalArgumentException("vjrm.error.amount");var old=document.json();
             try{
-                if(field.path().getFirst().equals("$crafting") && ingredient instanceof ItemStack item) {document.addCraftingInput(Integer.parseInt(field.path().getLast()),item,layout!=null&&layout.usesEmiCraftingGrid(),minecraft.level.registryAccess());manualBindings.clear();}
+                int added = -1;
+                if (field.path().getFirst().equals("$crafting") && ingredient instanceof ItemStack item) {
+                    added = Integer.parseInt(field.path().getLast());
+                    field = document.addCraftingInput(added, item, minecraft.level.registryAccess());
+                    manualBindings.clear();
+                }
                 else if(repeatedBindings.containsKey(field.label())){var group=repeatedBindings.get(field.label());document.acceptRepeated(group,ingredient,editQuantity?Math.toIntExact(n):group.size(),minecraft.level.registryAccess());manualBindings.clear();}
-                else document.accept(field,ingredient,n,minecraft.level.registryAccess());
+                else {
+                    field = document.isolateCraftingInput(craftingCell(slot), field);
+                    document.accept(field,ingredient,n,minecraft.level.registryAccess());
+                }
                 document.decode(minecraft.level.registryAccess());
+                if (added >= 0 && document.type().equals(CraftingGrid.SHAPELESS)) shapelessPositions.add(added);
             }catch(RuntimeException ex){document.replace(old);throw ex;}
-            selected=field;refresh();status=t("changed",field.label());
+            selected=field;selectedSlot=slot;refresh();status=t("changed",field.label());
         }catch(RuntimeException ex){status=t("error.invalid",ex.getMessage());}
     }
     private void applyValue(){
@@ -400,26 +496,48 @@ public final class RecipeEditorScreen extends VjrmScreen {
             catch(RuntimeException ex){document.replace(before);status=t("error.invalid",ex.getMessage());}
             return;
         }
-        try{if(selected.aspect()){accept(selected,com.pureneko.vjrm.recipe.AspectSupport.fromId(value,1,minecraft.level.registryAccess()),true);
+        try{if(selected.aspect()){accept(selected,com.pureneko.vjrm.recipe.AspectSupport.fromId(value,1,minecraft.level.registryAccess()),true,selectedSlot);
         }else if(!selected.chemical().isEmpty()){
             if(value.startsWith("#")){var before=document.json();try{document.chemicalTag(selected,value.substring(1),Long.parseLong(amount));document.decode(minecraft.level.registryAccess());}catch(RuntimeException ex){document.replace(before);throw ex;}refresh();status=t("changed",selected.label());}
-            else accept(selected,ChemicalSupport.fromId(value,1,selected.chemical(),minecraft.level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE)),true);
-        }else if(value.startsWith("#")){var before=document.json();try{int n=Integer.parseInt(amount);if(repeatedBindings.containsKey(selected.label())){document.tagRepeated(repeatedBindings.get(selected.label()),value.substring(1),n);manualBindings.clear();}else document.tag(selected,value.substring(1),n);document.decode(minecraft.level.registryAccess());}catch(RuntimeException ex){document.replace(before);throw ex;}refresh();status=t("changed",selected.label());}
+            else accept(selected,ChemicalSupport.fromId(value,1,selected.chemical(),minecraft.level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE)),true,selectedSlot);
+        }else if(value.startsWith("#")){
+            var before = document.json();
+            try {
+                int n = Integer.parseInt(amount);
+                if (n < 1) throw new IllegalArgumentException("vjrm.error.amount");
+                String tag = value.substring(1);
+                int added = -1;
+                var field = document.isolateCraftingInput(craftingCell(selectedSlot), selected);
+                if (field.path().getFirst().equals("$crafting")) {
+                    added = Integer.parseInt(field.path().getLast());
+                    field = document.addCraftingTag(added, tag);
+                } else if (repeatedBindings.containsKey(field.label())) {
+                    document.tagRepeated(repeatedBindings.get(field.label()), tag, n);
+                    manualBindings.clear();
+                } else document.tag(field, tag, n);
+                document.decode(minecraft.level.registryAccess());
+                if (added >= 0 && document.type().equals(CraftingGrid.SHAPELESS)) shapelessPositions.add(added);
+                selected = field;
+            } catch (RuntimeException ex) {document.replace(before);throw ex;}
+            refresh();status=t("changed",selected.label());
+        }
             else{var id=Identifier.parse(value);if(selected.fluid()){
-                if(!net.minecraft.core.registries.BuiltInRegistries.FLUID.containsKey(id))throw new IllegalArgumentException(value);accept(selected,new FluidStack(net.minecraft.core.registries.BuiltInRegistries.FLUID.getValue(id),1),true);
+                if(!net.minecraft.core.registries.BuiltInRegistries.FLUID.containsKey(id))throw new IllegalArgumentException(value);accept(selected,new FluidStack(net.minecraft.core.registries.BuiltInRegistries.FLUID.getValue(id),1),true,selectedSlot);
             }else{
                 if(!net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id))throw new IllegalArgumentException(value);
-                var current=document.values(selected,minecraft.level.registryAccess());
+                var current=selected.path().getFirst().equals("$crafting") ? List.of() : document.values(selected,minecraft.level.registryAccess());
                 if(current.size()==1&&current.getFirst() instanceof ItemStack previous&&net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(previous.getItem()).equals(id)){
                     var before=document.json();
                     try{
                         int count=Integer.parseInt(amount);
-                        if(repeatedBindings.containsKey(selected.label())){document.setRepeatedQuantity(repeatedBindings.get(selected.label()),count);manualBindings.clear();}
-                        else document.setQuantity(selected,count);
+                        var field = document.isolateCraftingInput(craftingCell(selectedSlot), selected);
+                        if(repeatedBindings.containsKey(field.label())){document.setRepeatedQuantity(repeatedBindings.get(field.label()),count);manualBindings.clear();}
+                        else document.setQuantity(field,count);
                         document.decode(minecraft.level.registryAccess());
+                        selected = field;
                     }catch(RuntimeException ex){document.replace(before);throw ex;}
                     refresh();status=t("changed",selected.label());
-                }else accept(selected,new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id)),true);
+                }else accept(selected,new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id)),true,selectedSlot);
             }}
         }catch(RuntimeException ex){status=t("error.invalid",ex.getMessage());}
     }
@@ -446,14 +564,17 @@ public final class RecipeEditorScreen extends VjrmScreen {
         }
         var old=document.json();
         try{
-            var group=new ArrayList<>(repeatedBindings.getOrDefault(selected.label(),List.of(selected)));Collections.reverse(group);
+            var input = document.isolateCraftingInput(craftingCell(selectedSlot), selected);
+            var group=new ArrayList<>(repeatedBindings.getOrDefault(input.label(),List.of(input)));Collections.reverse(group);
             for(var f:group)document.remove(f);
             try{document.decode(minecraft.level.registryAccess());}catch(RuntimeException ex){document.replace(old);reject(t("error.last_input",ex.getMessage()),x,y);return;}
+            if (!craftingSlots.isEmpty() && document.type().equals(CraftingGrid.SHAPELESS) && input.path().getFirst().equals("ingredients") && input.path().size()==2)
+                shapelessPositions.remove(Integer.parseInt(input.path().getLast()));
             resetSelection();refresh();status=t("changed","JSON");
         }catch(RuntimeException ex){document.replace(old);reject(t("error.invalid",ex.getMessage()),x,y);}
     }
     private void resetSelection(){
-        selected=null;manualBindings.clear();clickReason=null;
+        selected=null;selectedSlot=null;manualBindings.clear();clickReason=null;
         valueBox.setValue("");countBox.setValue("1");
     }
     private void export(boolean client){
@@ -508,7 +629,7 @@ public final class RecipeEditorScreen extends VjrmScreen {
         if(RecipePreview.hooks().mouseReleased(x,y,button))return true;
         if(button==0&&!draggedInventory.isEmpty()){
             var stack=draggedInventory;draggedInventory=ItemStack.EMPTY;
-            if(inventoryDragging)for(var target:dropTargets(stack))if(target.area().contains((int)x,(int)y)){accept(target.field(),stack);break;}
+            if(inventoryDragging)for(var target:dropTargets(stack))if(target.area().contains((int)x,(int)y)){accept(target,stack);break;}
             inventoryDragging=false;return true;
         }
         return super.mouseReleased(x/uiScale,y/uiScale,button);
