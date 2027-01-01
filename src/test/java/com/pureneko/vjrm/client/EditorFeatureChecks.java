@@ -14,6 +14,7 @@ final class EditorFeatureChecks {
         if (Boolean.getBoolean("vjrm.verifyCreate")) CreateConditionUiChecks.run();
         ManualFieldChecks.run();
         IngredientDataClientChecks.run();
+        CraftingGridUiChecks.run();
         var mc=Minecraft.getInstance();var doc=RecipeDocument.template("smelting");
         var editor=new RecipeEditorScreen(doc,null,"vjrm:features",null);mc.setScreen(editor);
         var manager=new DatapackManagementScreen(editor);mc.setScreen(manager);

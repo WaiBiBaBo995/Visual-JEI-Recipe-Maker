@@ -2,6 +2,8 @@
 
 ## 1.0.7 — 2026-12-27
 
+- Click the button to the right of the vanilla crafting grid to switch between **Shaped** and **Shapeless**. It shows the current mode. Switching keeps every ingredient in place, including duplicates, and preserves the result and recipe ID.
+- With JEI or EMI, the editor keeps ingredients where you drop them. Replacing or removing an ingredient affects only that slot, even when several slots share a pattern key. The last input stays protected. Shapeless recipes reopen in list order from the top left. Crafting rules and recipe pages outside the editor are unchanged.
 - Change the heat requirement for mixing and compacting in the dropdown to the right of the recipe. Choose **No heat needed**, **Heated**, or **Superheated**. Heated also accepts a superheated burner.
 - Choose whether deploying or item application keeps the held item. For sequenced assembly, use the arrows to select a deploying step by its original step number. Mechanical crafting has an **Allow** or **Disallow** choice for mirrored patterns.
 - Click an option or use ↑/↓ and Enter. Esc closes the list. Changes update the draft and refresh the preview after validation. If the viewer can only show the original preview, follow the list and JSON. Use the existing export buttons to save the datapack.
@@ -167,6 +169,8 @@ Historical test results describe the corresponding releases; they are not new ru
 
 ## 1.0.7 — 2026-12-27
 
+- 原版工作台九宫格右侧的按钮显示当前模式，点击即可在「有序」和「无序」之间切换。切换时保留每份材料及其位置、产物和配方 ID。
+- 使用 JEI 或 EMI 时，编辑器会将材料留在拖入的格子里。即使有序配方中多格共用同一符号，替换或移除也只影响选中的一格，最后一份材料仍不可移除。重新打开无序配方时，材料按列表顺序从左上角排列。实际合成规则和编辑器外的配方页显示不变。
 - 打开 Create 的搅拌或压实配方，在配方图右侧点击「加热要求」下的当前值，选择**无需加热、加热或超级加热**。选择「加热」时，超级加热也满足要求。
 - 机械手部署和手动应用可以设置是否保留手持物品。序列组装用左右箭头选择机械手工序，编号与原配方一致，每道工序单独设置。动力合成可以允许或禁止左右镜像匹配。
 - 点击选项，或用 ↑↓ 选择并按 Enter 确认，Esc 收起列表。校验通过后更新草稿和预览，失败时保留原值。如果浏览器只能展示原图，界面会提示以列表和 JSON 为准。使用原有导出按钮保存数据包。

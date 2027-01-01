@@ -42,7 +42,7 @@ public final class VjrmJeiPlugin implements IModPlugin {
                 List<Target<I>> targets = new ArrayList<>();
                 for (var target : screen.dropTargets(ingredient.getIngredient())) targets.add(new Target<>() {
                     public Rect2i getArea() { return target.area(); }
-                    public void accept(I value) { screen.accept(target.field(), value); }
+                    public void accept(I value) { screen.accept(target, value); }
                 });
                 return targets;
             }

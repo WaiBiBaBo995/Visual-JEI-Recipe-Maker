@@ -75,6 +75,7 @@ JEI `19.27.0.350` and EMI `1.1.24+1.21.1`.
 
 ## What's new in 1.0.7
 
+- Click **Shaped** or **Shapeless** to the right of the vanilla crafting grid to switch modes. The editor keeps every ingredient in its slot, including duplicates, and preserves the result and recipe ID.
 - Change the heat requirement for mixing and compacting in the dropdown to the right of the recipe. Choose **No heat needed**, **Heated**, or **Superheated**. Heated also accepts a superheated burner.
 - Choose whether deploying or item application keeps the held item. For sequenced assembly, use the arrows to select a deploying step by its original step number. Mechanical crafting has an **Allow** or **Disallow** choice for mirrored patterns.
 - Click an option or use ↑/↓ and Enter. Esc closes the list. Changes update the draft and refresh the preview after validation. If the viewer can only show the original preview, follow the list and JSON. Use the existing export buttons to save the datapack.
@@ -98,6 +99,17 @@ Deleting a pack confirms its name and counts before moving it to **Deleted packs
 Local settings live in `config/vjrm-client.toml`, with backups in `config/vjrm/backups`. World backups live in `<world>/data/vjrm/backups`; retention uses NeoForge's loaded `vjrm-server.toml` (normally under the world's `serverconfig`; dedicated-server locations follow NeoForge). A remote player disconnect does not clean server backups; the server must stop. Cleanup never removes active packs.
 
 ## Editing recipes
+
+### Vanilla crafting grid
+
+The button to the right of the grid shows the current mode. Click it to switch between **Shaped**
+and **Shapeless**. With JEI or EMI, an ingredient dropped in the top left stays there as you edit.
+Replacing or removing an ingredient affects only that slot, even when several slots share a pattern
+key. The editor keeps at least one input.
+
+Shapeless recipes save an ingredient list. The editor remembers slot positions until you close the
+recipe, then fills the grid from the top left in list order when you reopen it. Minecraft's crafting
+rules and the recipe browser's own layouts are unchanged.
 
 ### Slots, counts, and bindings
 
