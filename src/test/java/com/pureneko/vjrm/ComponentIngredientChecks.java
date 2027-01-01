@@ -4,6 +4,7 @@ import com.google.gson.*;
 import com.mojang.serialization.JsonOps;
 import com.pureneko.vjrm.export.DatapackExporter;
 import com.pureneko.vjrm.recipe.RecipeDocument;
+import com.pureneko.vjrm.recipe.CraftingGrid;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -40,8 +41,38 @@ public final class ComponentIngredientChecks {
         check(shapeless.matches(CraftingInput.of(1,1,List.of(source)),server.overworld()),"Real recipe rejected matching stack");
         check(!shapeless.matches(CraftingInput.of(1,1,List.of(new ItemStack(source.getItem()))),server.overworld()),"Real recipe accepted ordinary item");
     }
+    private static void craftingRoundTrip(net.minecraft.core.HolderLookup.Provider registries) {
+        var doc = new RecipeDocument(JsonParser.parseString("""
+                {"type":"minecraft:crafting_shaped","pattern":["  L","   ","L X"],
+                 "key":{"L":{"tag":"minecraft:logs"},"X":{"item":"minecraft:stone"}},
+                 "show_notification":false,"result":{"id":"minecraft:diamond","count":3}}
+                """).getAsJsonObject());
+        var stack = sample(registries, 2);
+        var grid = new CraftingGrid(doc.json(), List.of());
+        doc.accept(grid.input(8), stack, 1, registries);
+        var original = doc.json();
+        var flat = new RecipeDocument(grid.switched(doc));
+        flat.decode(registries);
+        check(original.equals(doc.json()), "Switching mutated the source draft");
+        check(!flat.json().has("key") && !flat.json().has("pattern"), "Shaped fields leaked into shapeless recipe");
+        var inputs = flat.json().getAsJsonArray("ingredients");
+        check(inputs.size() == 3 && inputs.get(0).equals(inputs.get(1)) && inputs.get(0).equals(doc.get(grid.input(2))),
+                "Repeated tag lost during conversion");
+        var edited = inputs.deepCopy();
+        edited.remove(1);
+        check(CraftingGrid.remap(inputs, edited, grid.positions()).equals(List.of(2, 8)),
+                "JSON input removal shifted an unrelated ingredient");
+        var restored = new RecipeDocument(new CraftingGrid(flat.json(), grid.positions()).switched(flat));
+        restored.decode(registries);
+        var roundTrip = new CraftingGrid(restored.json(), List.of());
+        check(roundTrip.positions().equals(List.of(2, 6, 8)) && !restored.json().has("ingredients")
+                && !restored.json().get("show_notification").getAsBoolean(), "Lost sparse grid or notification setting");
+        preserved(restored, roundTrip.input(8), stack, registries);
+        System.out.println("PASS crafting grid: tags, components, duplicate inputs and shaped metadata");
+    }
     static int run(MinecraftServer server)throws Exception{
         var registries=server.registryAccess();int checks=0;
+        craftingRoundTrip(registries);
         for(int variant=0;variant<3;variant++)for(String type:RecipeDocument.TYPES){
             var source=sample(registries,variant);var before=source.copy();var doc=RecipeDocument.template(type);
             var field=input(doc);var path=field.path();doc.accept(field,source,1,registries);

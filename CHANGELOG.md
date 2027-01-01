@@ -1,5 +1,10 @@
 # Changelog -English-
 
+## 1.0.7 — 2027-01-01
+
+- Click the button to the right of the vanilla crafting grid to switch between **Shaped** and **Shapeless**. It shows the current mode. Switching keeps every ingredient in place, including duplicates, and preserves the result and recipe ID.
+- With JEI or EMI, the editor keeps ingredients where you drop them. Replacing or removing an ingredient affects only that slot, even when several slots share a pattern key. The last input stays protected. Shapeless recipes reopen in list order from the top left. Crafting rules and recipe pages outside the editor are unchanged.
+
 ## 1.0.6 — 2026-12-26
 
 - Delete an input in the JSON editor or by right-clicking its slot. Fixed layouts clear the old icon and tooltip, and remaining ingredients follow their updated array positions.
@@ -158,6 +163,11 @@ Historical installation: replace old VJRM with the matching 0.5.0 JAR and instal
 Historical test results describe the corresponding releases; they are not new runtime verification of 1.0.3.
 
 # 更新记录 -中文-
+
+## 1.0.7 — 2027-01-01
+
+- 原版工作台九宫格右侧的按钮显示当前模式，点击即可在「有序」和「无序」之间切换。切换时保留每份材料及其位置、产物和配方 ID。
+- 使用 JEI 或 EMI 时，编辑器会将材料留在拖入的格子里。即使有序配方中多格共用同一符号，替换或移除也只影响选中的一格，最后一份材料仍不可移除。重新打开无序配方时，材料按列表顺序从左上角排列。实际合成规则和编辑器外的配方页显示不变。
 
 ## 1.0.6 — 2026-12-26
 

@@ -12,6 +12,7 @@ final class EditorFeatureChecks {
     static void check(boolean value,String reason){if(!value)throw new AssertionError(reason);}
     static void run()throws Exception{
         ComponentIngredientClientChecks.run();
+        CraftingGridUiChecks.run();
         SourceSlotChecks.run();
         ManualFieldChecks.run();
         var mc=Minecraft.getInstance();var doc=RecipeDocument.template("smelting");
