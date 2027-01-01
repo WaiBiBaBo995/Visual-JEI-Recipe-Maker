@@ -368,25 +368,16 @@ public final class RecipeDocument {
         if(parent.isJsonArray())parent.getAsJsonArray().remove(Integer.parseInt(path.get(path.size()-1)));
         else parent.getAsJsonObject().remove(path.get(path.size()-1));
     }
-    public void addCraftingInput(int gridIndex,ItemStack stack,net.minecraft.core.RegistryAccess registries) {
-        addCraftingInput(gridIndex,stack,false,registries);
+    public Field addCraftingInput(int cell, ItemStack stack, net.minecraft.core.RegistryAccess registries) {
+        return CraftingGrid.insert(json, cell, itemIngredient(stack, registries));
     }
-    public void addCraftingInput(int gridIndex,ItemStack stack,boolean emiGrid,net.minecraft.core.RegistryAccess registries) {
-        JsonElement ingredient=itemIngredient(stack,registries);
-        if(type().equals("minecraft:crafting_shapeless")) {
-            var inputs=json.getAsJsonArray("ingredients");if(inputs.size()>=9)throw new IllegalArgumentException("vjrm.error.required");inputs.add(ingredient);return;
-        }
-        JsonArray pattern=json.getAsJsonArray("pattern");JsonObject keys=json.getAsJsonObject("key");
-        int minX=3,minY=3,maxX=-1,maxY=-1;
-        for(int y=0;y<pattern.size();y++)for(int x=0;x<pattern.get(y).getAsString().length();x++)if(pattern.get(y).getAsString().charAt(x)!=' '){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
-        int w=maxX-minX+1,h=maxY-minY+1;char[] cells="         ".toCharArray();
-        for(int y=0;y<h;y++)for(int x=0;x<w;x++)cells[emiGrid?emiCraftingIndex(y*w+x,w,h):craftingIndex(y*w+x,w,h)]=pattern.get(y+minY).getAsString().charAt(x+minX);
-        char symbol='A';while(keys.has(String.valueOf(symbol)))symbol++;
-        cells[gridIndex]=symbol;keys.add(String.valueOf(symbol),ingredient);
-        JsonArray rows=new JsonArray();for(int y=0;y<3;y++)rows.add(new String(cells,y*3,3));json.add("pattern",rows);
+    public Field addCraftingTag(int cell, String tag) {
+        if (ResourceLocation.tryParse(tag) == null) throw new IllegalArgumentException("vjrm.error.tag");
+        var ingredient = new JsonObject();
+        ingredient.addProperty("tag", tag);
+        return CraftingGrid.insert(json, cell, ingredient);
     }
-    public static int craftingIndex(int i,int w,int h) {
-        if(w==1)return h==1?4:i*3+1;if(h==1)return i+3;if(w==2)return i+(i>1?1:0)+(i>3?1:0);return h==2?i+3:i;
+    public Field isolateCraftingInput(int cell, Field input) {
+        return CraftingGrid.isolate(json, cell, input);
     }
-    public static int emiCraftingIndex(int i,int w,int h) { return i/w*3+i%w+(w==1?1:0)+(h==1?3:0); }
 }

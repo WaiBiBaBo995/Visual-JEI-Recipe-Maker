@@ -14,6 +14,7 @@ final class EditorFeatureChecks {
         SourceSlotChecks.run();
         ManualFieldChecks.run();
         IngredientDataClientChecks.run();
+        CraftingGridUiChecks.run();
         var mc=Minecraft.getInstance();var doc=RecipeDocument.template("smelting");
         for(String type:RecipeDocument.TYPES){var vanilla=new RecipeEditorScreen(RecipeDocument.template(type),null,"vjrm:vanilla_check",null);mc.setScreen(vanilla);check(field(vanilla,"layout")!=null,"Vanilla layout missing: "+type);check(((RecipePreview.Layout)field(vanilla,"layout")).getRecipeSlotsView().getSlotViews().stream().anyMatch(s->s.getRole()==RecipePreview.Role.OUTPUT),"No output slot: "+type);}
         var editor=new RecipeEditorScreen(doc,null,"vjrm:features",null);mc.setScreen(editor);

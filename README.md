@@ -2,6 +2,14 @@
 
 ## New in 1.0.7
 
+Click the button to the right of the vanilla crafting grid to switch between **Shaped** and **Shapeless**.
+It shows the current mode. Switching preserves every ingredient and its position, the result and the recipe ID.
+
+With JEI or EMI, an item dropped in the top left stays there as you edit. Replacing or removing an
+ingredient affects only that slot, even when several slots share a pattern key. The last input stays
+protected. Shapeless recipes save an ingredient list and reopen in list order from the top left.
+Minecraft's crafting rules and recipe pages outside the editor are unchanged.
+
 With Create Fabric installed, open a Create recipe in VJRM and use the drop-down beside the JEI or EMI preview. The selection updates the draft JSON and is included in datapack exports.
 
 - Mixing and compacting let you choose no heat requirement, heated or superheated. The burner and blaze cake in the diagram indicate heat requirements.
@@ -90,6 +98,11 @@ See [CHANGELOG.md](CHANGELOG.md) for history.
 # Visual JEI Recipe Maker 1.0.7 -中文-
 
 ## 1.0.7 更新
+
+原版工作台九宫格右侧的按钮显示当前模式，点击即可在「有序」和「无序」之间切换。切换时保留每份材料及其位置、产物和配方 ID。
+
+使用 JEI 或 EMI 时，拖到左上角的材料会留在原位。即使有序配方中多格共用同一符号，替换或移除也只影响选中的一格。最后一份材料不可移除。
+无序配方只保存材料列表，重新打开时从左上角按列表顺序逐行排列。实际合成规则和编辑器外的配方页显示不变。
 
 安装机械动力（Create Fabric）后，在 VJRM 编辑器中打开对应配方，即可在 JEI 或 EMI 预览旁通过下拉列表切换条件。选择会同步到 JSON 草稿，导出数据包时一并保存。
 

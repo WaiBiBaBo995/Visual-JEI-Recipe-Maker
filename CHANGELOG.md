@@ -2,6 +2,8 @@
 
 ## 1.0.7 — 2026-12-27
 
+- Click the button to the right of the vanilla crafting grid to switch between **Shaped** and **Shapeless**. It shows the current mode. Switching keeps every ingredient in place, including duplicates, and preserves the result and recipe ID.
+- With JEI or EMI, the editor keeps ingredients where you drop them. Replacing or removing an ingredient affects only that slot, even when several slots share a pattern key. The last input stays protected. Shapeless recipes reopen in list order from the top left. Crafting rules and recipe pages outside the editor are unchanged.
 - Added Create condition menus beside the JEI and EMI previews for basin heat, held item use and mirrored mechanical crafting. Select deploying steps individually in sequenced assembly.
 - The menus follow the source recipe type and update the exported draft. A notice flags previews that still show the original recipe.
 
@@ -166,6 +168,8 @@ Historical test results describe the corresponding releases; they are not new ru
 
 ## 1.0.7 — 2026-12-27
 
+- 原版工作台九宫格右侧的按钮显示当前模式，点击即可在「有序」和「无序」之间切换。切换时保留每份材料及其位置、产物和配方 ID。
+- 使用 JEI 或 EMI 时，编辑器会将材料留在拖入的格子里。即使有序配方中多格共用同一符号，替换或移除也只影响选中的一格，最后一份材料仍不可移除。重新打开无序配方时，材料按列表顺序从左上角排列。实际合成规则和编辑器外的配方页显示不变。
 - 在 JEI 和 EMI 预览旁添加机械动力条件列表，可设置工作盆加热要求、手持物品消耗和机械合成镜像匹配。序列组装中的机械手工序可逐个设置。
 - 条件按实际来源配方类型显示，修改会随草稿导出。如果预览仍为原图，编辑器会显示提示。
 

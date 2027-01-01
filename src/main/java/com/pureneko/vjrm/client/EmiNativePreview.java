@@ -24,25 +24,13 @@ final class EmiNativePreview implements RecipePreview.Layout,WidgetHolder {
     private final Map<SlotWidget,NativeSlot> slotViews=new IdentityHashMap<>();
     private final RecipePreview.Slots slots;
     private final RecipePreview.Category category;
-    EmiNativePreview(EmiRecipe recipe){this(recipe,null);}
-    EmiNativePreview(EmiRecipe recipe,RecipeDocument document){
+    EmiNativePreview(EmiRecipe recipe){
         this.recipe=recipe;
         var c=recipe.getCategory();category=new RecipePreview.Category(c,new RecipePreview.Type(c.getId()),c.getName());
         recipe.addWidgets(this);
-        var out=new ArrayList<RecipePreview.Slot>();int input=0;
+        var out=new ArrayList<RecipePreview.Slot>();
         for(var widget:widgets)if(widget instanceof SlotWidget slot){
-            var role=role(slot);String path=null;
-            if(document!=null&&recipe instanceof EmiCraftingRecipe&&role==RecipePreview.Role.INPUT){
-                int cell=input++;
-                if(document.type().equals("minecraft:crafting_shaped")){
-                    var pattern=document.json().getAsJsonArray("pattern");int minX=3,minY=3,maxX=-1,maxY=-1;
-                    for(int y=0;y<pattern.size();y++)for(int x=0;x<pattern.get(y).getAsString().length();x++)if(pattern.get(y).getAsString().charAt(x)!=' '){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
-                    int width=maxX-minX+1,height=maxY-minY+1;
-                    for(int i=0;i<width*height;i++)if(RecipeDocument.emiCraftingIndex(i,width,height)==cell){char symbol=pattern.get(minY+i/width).getAsString().charAt(minX+i%width);if(symbol!=' ')path="key/"+symbol;}
-                }else if(cell<document.json().getAsJsonArray("ingredients").size())path="ingredients/"+cell;
-                if(path==null)path="$crafting/"+cell;
-            }
-            var view=new NativeSlot(slot,role,path);
+            var view=new NativeSlot(slot,role(slot));
             slotViews.put(slot,view);
             out.add(view);
         }
@@ -63,7 +51,7 @@ final class EmiNativePreview implements RecipePreview.Layout,WidgetHolder {
             }
             default->null;
         };
-        return display==null?Optional.empty():Optional.of(new EmiNativePreview(display,document));
+        return display==null?Optional.empty():Optional.of(new EmiNativePreview(display));
     }
     private static EmiIngredient ingredient(RecipeDocument document,String path){
         var field=document.fields().stream().filter(f->f.label().equals(path)).findFirst().orElseThrow();
@@ -72,11 +60,20 @@ final class EmiNativePreview implements RecipePreview.Layout,WidgetHolder {
     public int getWidth(){return Math.max(1,recipe.getDisplayWidth());}
     public int getHeight(){return Math.max(1,recipe.getDisplayHeight());}
     public <T extends Widget> T add(T widget){widgets.add(widget);return widget;}
+    @Override public SlotWidget addSlot(EmiIngredient stack,int x,int y){
+        if(recipe instanceof EmiShapedRecipe||recipe instanceof EmiShapelessRecipe)return add(new CraftingSlot(stack,x,y));
+        return WidgetHolder.super.addSlot(stack,x,y);
+    }
+    // Keep EMI's widget geometry and renderer while controlling only the preview stack.
+    private static final class CraftingSlot extends SlotWidget {
+        private EmiIngredient display;
+        CraftingSlot(EmiIngredient stack,int x,int y){super(stack,x,y);}
+        @Override public EmiIngredient getStack(){return display==null?super.getStack():display;}
+    }
     public Rect2i getRect(){return new Rect2i(0,0,getWidth(),getHeight());}
     public RecipePreview.Category getRecipeCategory(){return category;}
     public RecipePreview.Slots getRecipeSlotsView(){return slots;}
     public Object nativeLayout(){return recipe;}
-    public boolean usesEmiCraftingGrid(){return recipe instanceof EmiCraftingRecipe;}
     public void drawRecipe(GuiGraphics g,int mx,int my){
         float delta=Minecraft.getInstance().getFrameTime();
         for(var widget:widgets){
@@ -105,18 +102,37 @@ final class EmiNativePreview implements RecipePreview.Layout,WidgetHolder {
     private static final class NativeSlot implements RecipePreview.Slot {
         private final SlotWidget widget;
         private final RecipePreview.Role role;
-        private final String path;
+        private String path;
         private List<?> override;
         private static Field stackField;
-        NativeSlot(SlotWidget widget,RecipePreview.Role role,String path){this.widget=widget;this.role=role;this.path=path;}
+        NativeSlot(SlotWidget widget,RecipePreview.Role role){this.widget=widget;this.role=role;}
         public String fieldPath(){return path;}
+        public void setCraftingInput(String path,List<?> values){
+            this.path=path;
+            if(widget instanceof CraftingSlot cell){
+                override=List.copyOf(values);
+                cell.display=EmiIngredient.of(values.stream().map(item->EmiStack.of((ItemStack)item)).toList());
+            }else override(values);
+        }
         public Rect2i getRect(){var b=widget.getBounds();return new Rect2i(b.x(),b.y(),b.width(),b.height());}
         public RecipePreview.Role getRole(){return role;}
         public Stream<RecipePreview.Value> getAllIngredients(){return (override==null?values(widget.getStack()):override).stream().map(RecipePreview.Value::new);}
+        public Optional<RecipePreview.Value> getDisplayedIngredient(){
+            if(path==null)return RecipePreview.Slot.super.getDisplayedIngredient();
+            if(cleared())return Optional.empty();
+            var shown=widget.getStack();
+            // EMI cycles a list of alternatives once per second.
+            if(shown instanceof ListEmiIngredient list&&!list.getIngredients().isEmpty()){
+                var choices=list.getIngredients();
+                shown=choices.get((int)(System.currentTimeMillis()/1000%choices.size()));
+            }
+            return Optional.ofNullable(VjrmEmiPlugin.ingredient(shown)).map(RecipePreview.Value::new);
+        }
         public Object nativeSlot(){return widget;}
         private boolean cleared(){return override!=null&&override.isEmpty();}
         public List<net.minecraft.network.chat.Component> tooltip(){
             if(cleared())return List.of();
+            if(path!=null)return RecipePreview.Slot.super.tooltip();
             var stacks=widget.getStack().getEmiStacks();
             return IngredientTooltips.identify(stacks.isEmpty()?List.of():stacks.get(0).getTooltipText(),getDisplayedIngredient().map(RecipePreview.Value::getIngredient).orElse(null));
         }
