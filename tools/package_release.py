@@ -31,6 +31,7 @@ with zipfile.ZipFile(SOURCE) as jar:
     assert not any('Checks' in n or 'Verification' in n or 'TestMachine' in n or 'PortClientEntrypoint' in n or 'PortCheckEntrypoint' in n for n in names), 'Test fixtures in release'
     assert not any(n.startswith(('mezz/', 'dev/emi/', 'mekanism/', 'com/simibubi/create/', 'data/vjrm/')) for n in names), 'Third-party code or test recipes in release'
     assert 'com/pureneko/vjrm/recipe/CreateConditions.class' in names
+    assert 'com/pureneko/vjrm/recipe/CraftingGrid.class' in names
     assert 'com/pureneko/vjrm/client/CreateConditionPanel.class' in names
     for required in ('RecipeEditorScreen', 'JsonDraftScreen', 'ManualFieldScreen', 'NumericFieldsScreen', 'IngredientAnnotations', 'AnnotatedTextLayout', 'DatapackManagementScreen', 'DatapackNameScreen', 'DatapackNameBox', 'DatapackConflictScreen', 'DatapackManagementClient'):
         assert f'com/pureneko/vjrm/client/{required}.class' in names, f'Missing {required}'
@@ -45,6 +46,8 @@ with zipfile.ZipFile(SOURCE) as jar:
         data = json.loads(jar.read(f'assets/vjrm/lang/{lang}.json'))
         for key in condition_keys:
             assert data.get('vjrm.create.' + key, '').strip(), (lang, key)
+        for key in ('shaped', 'shapeless', 'toggle'):
+            assert data.get('vjrm.crafting.' + key, '').strip(), (lang, key)
         assert data['vjrm.inventory'] == label, (lang, data['vjrm.inventory'])
         assert 'vjrm.json.copy' in data and 'vjrm.bound' in data
         assert 'vjrm.manage.view.entries' in data and 'vjrm.manage.disable_question' in data

@@ -2,6 +2,7 @@
 
 ## New in 1.0.7
 
+- Click **Shaped** or **Shapeless** to the right of the vanilla crafting grid to switch modes. The editor keeps every ingredient in its slot, including duplicates, and preserves the result and recipe ID.
 - In the VJRM editor, use the dropdown next to the JEI or EMI preview to change Create recipe conditions. Mixing and compacting offer three heat levels. Deploying and item application let you keep the held item. Mechanical crafting lets you allow or forbid mirrored patterns.
 - In sequenced assembly, use the arrows to select a deployer step by its position in the full sequence. Each step has its own held-item setting.
 - Changes update the JSON draft and datapack export. If a viewer can only show the original layout, use the value in the dropdown. Vanilla recipes displayed through Create keep their original type and do not show Create controls.
@@ -40,6 +41,17 @@ Client exports go to `vjrm_exports/vjrm_generated/data/<namespace>/recipes/<path
 Recipe sources and type search show both IDs and names. Slot tooltips retain ingredient names, IDs, mod names, and browser descriptions. **Copy to Clipboard** copies the draft without applying it.
 
 Optional Mekanism support covers gases, infusions, pigments, slurries, paths such as `chemicalInput`, `gasInput`, and `input_chemical`, tags, and alternatives. Bind, drag, edit IDs/tags, and change long counts. Mekanism is not bundled. See the [official source](https://github.com/mekanism/Mekanism/tree/1.20.x).
+
+### Vanilla crafting grid
+
+The button to the right of the grid shows the current mode. Click it to switch between **Shaped**
+and **Shapeless**. With JEI or EMI, an ingredient dropped in the top left stays there as you edit.
+Replacing or removing an ingredient affects only that slot, even when several slots share a pattern
+key. The editor keeps at least one input.
+
+Shapeless recipes save an ingredient list. The editor remembers slot positions until you close the
+recipe, then fills the grid from the top left in list order when you reopen it. Minecraft's crafting
+rules and the recipe browser's own layouts are unchanged.
 
 ## Manual JSON Fields
 
@@ -110,6 +122,7 @@ Each branch is an independent project. Install the JAR matching both Minecraft a
 
 ## 1.0.7 更新
 
+- 点击原版工作台九宫格右侧的「有序」或「无序」按钮即可切换模式。切换时保留每份材料及其位置、产物和配方 ID。
 - 在 VJRM 编辑器中，点击 JEI 或 EMI 配方预览旁的下拉列表即可修改 Create 专属条件。工作盆的混合搅拌和塑形可选择无需加热、加热或超级加热。机械手和手动物品使用配方可选择正常消耗或保留手持物品。动力合成可允许或禁止镜像匹配。
 - 序列组装用左右箭头切换机械手步骤，编号对应整条工序中的实际位置。每一步单独设置是否保留手持物品。
 - 修改会同步到 JSON 草稿和导出的数据包。若预览只能显示原图，请以列表中的当前值为准。通过 Create 页面展示的原版配方保留原类型，隐藏 Create 条件。
@@ -145,6 +158,15 @@ GT 页使用「编辑 JS」「JS 字段」「添加输入」「添加输出」�
 配方来源与类型检索均显示 ID 和名称。悬停配方槽位可查看原料名称、ID、所属模组及浏览器原有文字说明，已绑定槽位追加 JSON 字段路径。「编辑 JSON」中的「复制到剪贴板」会原样复制草稿，不触发应用。
 
 可选兼容 Mekanism 气体、灌注、颜料、浆液，识别 `chemicalInput` / `gasInput` / `input_chemical` 等表达式、标签和替代原料。支持绑定、拖拽替换、ID/标签和 long 数量编辑。字段与绑定按钮位于配方图上方。Mekanism 不随 JAR 打包；参考 [官方源码](https://github.com/mekanism/Mekanism/tree/1.20.x)。
+
+### 原版工作台
+
+九宫格右侧的按钮显示当前模式，点击即可切换「有序」和「无序」。无论使用 JEI 还是 EMI，
+拖到左上角的材料都会留在原位。
+即使有序配方中多格共用同一符号，替换或移除也只影响选中的一格。最后一份材料不可移除。
+
+无序配方只保存材料列表，编辑器会在本次编辑期间记住每份材料的位置。重新打开时，材料按列表顺序从左上角逐行排列。
+实际合成规则和编辑器外的配方页显示不变。
 
 ## 手动 JSON 字段
 

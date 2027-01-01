@@ -2,6 +2,7 @@ package com.pureneko.vjrm.client;
 
 import com.pureneko.vjrm.recipe.*;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
+import mezz.jei.api.gui.builder.IIngredientConsumer;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.gui.GuiGraphics;
@@ -59,16 +60,46 @@ final class JeiPreviewProvider implements RecipePreview.Provider {
         public RecipePreview.Slots getRecipeSlotsView(){return slots;}
         public void drawRecipe(GuiGraphics g,int x,int y){layout.drawRecipe(g,x,y);}
         public void setPosition(int x,int y){layout.setPosition(x,y);}
-        public void tick(){layout.tick();}
+        public void tick(){
+            layout.tick();
+            for(var view:slots.getSlotViews())if(view instanceof JeiSlot slot)slot.restoreCraftingInput();
+        }
         public Object nativeLayout(){return layout;}
     }
-    private record JeiSlot(IRecipeSlotDrawable slot) implements RecipePreview.Slot {
+    private static final class JeiSlot implements RecipePreview.Slot {
+        private final IRecipeSlotDrawable slot;
+        private String path;
+        private List<?> craftingValues;
+        private IIngredientConsumer craftingOverride;
+        JeiSlot(IRecipeSlotDrawable slot){this.slot=slot;}
+        public String fieldPath(){return path;}
+        public void setCraftingInput(String path,List<?> values){
+            this.path=path;
+            craftingValues=List.copyOf(values);
+            slot.clearDisplayOverrides();
+            restoreCraftingInput();
+        }
+        private void restoreCraftingInput(){
+            if(craftingValues==null)return;
+            // JEI discards its display override on ingredient cycles. Refill only a new consumer.
+            var current=slot.createDisplayOverrides();
+            if(current==craftingOverride)return;
+            current.addIngredientsUnsafe(craftingValues);
+            craftingOverride=current;
+        }
         @SuppressWarnings("removal") public Rect2i getRect(){return slot.getRect();}
         public RecipePreview.Role getRole(){return RecipePreview.Role.valueOf(slot.getRole().name());}
-        public Stream<RecipePreview.Value> getAllIngredients(){return slot.getAllIngredients().map(i->new RecipePreview.Value(i.getIngredient()));}
+        public Stream<RecipePreview.Value> getAllIngredients(){
+            if(craftingValues!=null)return craftingValues.stream().map(RecipePreview.Value::new);
+            return slot.getAllIngredients().map(i->new RecipePreview.Value(i.getIngredient()));
+        }
         public Optional<RecipePreview.Value> getDisplayedIngredient(){return slot.getDisplayedIngredient().map(i->new RecipePreview.Value(i.getIngredient()));}
-        public boolean isEmpty(){return slot.isEmpty();}
-        @SuppressWarnings("removal") public List<net.minecraft.network.chat.Component> tooltip(){return IngredientTooltips.identify(slot.getTooltip(),getDisplayedIngredient().map(RecipePreview.Value::getIngredient).orElse(null));}
+        public boolean isEmpty(){return craftingValues==null?slot.isEmpty():craftingValues.isEmpty();}
+        @SuppressWarnings("removal") public List<net.minecraft.network.chat.Component> tooltip(){
+            // Native tag hints still refer to the original, auto-positioned ingredients.
+            if(craftingValues!=null)return RecipePreview.Slot.super.tooltip();
+            return IngredientTooltips.identify(slot.getTooltip(),getDisplayedIngredient().map(RecipePreview.Value::getIngredient).orElse(null));
+        }
         public void override(List<?> values){
             // JEI reuses the override list. A fresh empty list hides the original ingredient.
             slot.clearDisplayOverrides();

@@ -65,7 +65,7 @@ public final class VjrmEmiPlugin implements EmiPlugin, RecipePreview.Provider {
         registry.addDragDropHandler(RecipeEditorScreen.class,new EmiDragDropHandler<RecipeEditorScreen>() {
             @Override public boolean dropStack(RecipeEditorScreen screen,EmiIngredient stack,int x,int y){
                 Object value=ingredient(stack);if(value==null)return false;
-                for(var target:screen.dropTargets(value))if(target.area().contains(x,y)){screen.accept(target.field(),value);return true;}return false;
+                for(var target:screen.dropTargets(value))if(target.area().contains(x,y)){screen.accept(target,value);return true;}return false;
             }
             @Override public void render(RecipeEditorScreen screen,EmiIngredient stack,GuiGraphics g,int mx,int my,float delta){
                 Object value=ingredient(stack);if(value==null)return;
