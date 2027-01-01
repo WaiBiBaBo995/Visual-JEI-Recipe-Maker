@@ -27,6 +27,7 @@ public final class RecipePreview {
         default Optional<Value> getDisplayedIngredient() { return getAllIngredients().findFirst(); }
         default boolean isEmpty() { return getDisplayedIngredient().isEmpty(); }
         void override(List<?> values);
+        default void setCraftingInput(String path, List<?> values) { override(values); }
         default List<Component> tooltip(){return IngredientTooltips.of(getDisplayedIngredient().map(Value::getIngredient).orElse(null));}
         default String fieldPath() { return null; }
         default Object nativeSlot() { return this; }
@@ -39,7 +40,6 @@ public final class RecipePreview {
         default void setPosition(int x, int y) { }
         default void tick() { }
         default Object nativeLayout() { return this; }
-        default boolean usesEmiCraftingGrid() { return false; }
     }
     public interface Hooks {
         default void initialized(RecipeEditorScreen screen) { }

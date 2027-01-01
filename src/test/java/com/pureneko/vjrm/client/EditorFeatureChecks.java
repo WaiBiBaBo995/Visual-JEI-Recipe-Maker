@@ -13,6 +13,7 @@ final class EditorFeatureChecks {
     static void run()throws Exception{
         ManualFieldChecks.run();
         IngredientDataClientChecks.run();
+        CraftingGridUiChecks.run();
         SourceSlotChecks.run();
         var mc=Minecraft.getInstance();var doc=RecipeDocument.template("smelting");
         var editor=new RecipeEditorScreen(doc,null,"vjrm:features",null);mc.setScreen(editor);
