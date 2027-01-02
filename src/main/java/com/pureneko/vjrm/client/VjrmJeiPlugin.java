@@ -31,7 +31,7 @@ public final class VjrmJeiPlugin implements IModPlugin {
     private static final JeiPreviewProvider PREVIEW=new JeiPreviewProvider();
     @Override public Identifier getPluginUid() { return Identifier.fromNamespaceAndPath(Vjrm.MOD_ID, "jei_plugin"); }
     @Override public void onRuntimeAvailable(IJeiRuntime runtime) { VjrmJeiPlugin.runtime = runtime; RecipePreview.install(PREVIEW); }
-    @Override public void onRuntimeUnavailable() { runtime = null; RecipePreview.uninstall(PREVIEW); }
+    @Override public void onRuntimeUnavailable() { runtime = null; PREVIEW.clearStationIcons(); RecipePreview.uninstall(PREVIEW); }
     @Override public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         registration.addGuiScreenHandler(RecipeEditorScreen.class, s -> {
             if(s.width<2 || s.height<2 || s.panelWidth()<2 || s.panelHeight()<2)return null;
@@ -58,9 +58,9 @@ public final class VjrmJeiPlugin implements IModPlugin {
                     public boolean onPress(IJeiUserInput input) {
                         if (!input.isSimulate()) Minecraft.getInstance().execute(() -> {
                             var mc = Minecraft.getInstance();
-                            var parent=mc.screen;
+                            var parent=mc.gui.screen();
                             RecipeSources.request(id,document->{
-                                if(mc.screen==parent) mc.setScreen(new RecipeEditorScreen(document,PREVIEW.category(layout.getRecipeCategory()),id+"_copy",parent,layout.getRecipe()).sourceRecipe(id.toString()));
+                                if(mc.gui.screen()==parent) mc.gui.setScreen(new RecipeEditorScreen(document,PREVIEW.category(layout.getRecipeCategory()),id+"_copy",parent,layout.getRecipe()).sourceRecipe(id.toString()));
                             },error->{if(mc.player!=null)mc.player.sendSystemMessage(Component.translatable("vjrm.error.copy",Component.translatable(error)));});
                         });
                         return true;

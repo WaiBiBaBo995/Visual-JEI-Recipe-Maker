@@ -35,7 +35,7 @@ final class RecipeTypeScreen extends VjrmScreen {
                 var document=RecipeDocument.template(type);
                 if(minecraft.level!=null)RecipePreview.layout(document.decode(minecraft.level.registryAccess()),null,document).ifPresent(layout->{
                     String label=RecipePreview.typeLabel("minecraft:"+type,layout.getRecipeCategory()).getString();
-                    entries.add(new Entry(label,label.toLowerCase(Locale.ROOT),layout.getRecipeCategory(),()->{parent.loadTemplate(document,null,null);minecraft.setScreen(parent);}));
+                    entries.add(new Entry(label,label.toLowerCase(Locale.ROOT),layout.getRecipeCategory(),()->{parent.loadTemplate(document,null,null);minecraft.gui.setScreen(parent);}));
                 });
             }
             RecipeSources.catalog(samples->{
@@ -43,7 +43,7 @@ final class RecipeTypeScreen extends VjrmScreen {
                     if(template.category().getRecipeType().getUid().getNamespace().equals("minecraft") && RecipeDocument.TYPES.stream().anyMatch(t->template.serializer().equals("minecraft:"+t)))continue;
                     entries.add(new Entry(template.label(),template.label().toLowerCase(Locale.ROOT),template.category(),()->{
                         status=Component.translatable("vjrm.types.loading");
-                        RecipeSources.request(template.id(),document->{if(minecraft.screen==this){parent.loadTemplate(document,template.category(),template.display());minecraft.setScreen(parent);}},error->status=Component.translatable(error));
+                        RecipeSources.request(template.id(),document->{if(minecraft.gui.screen()==this){parent.loadTemplate(document,template.category(),template.display());minecraft.gui.setScreen(parent);}},error->status=Component.translatable(error));
                     }));
                 }
                 entries.sort(Comparator.comparing(Entry::label));status=Component.translatable("vjrm.types.hint");filter();
@@ -70,6 +70,6 @@ final class RecipeTypeScreen extends VjrmScreen {
         }
         if(filtered.size()>rows.size())g.drawString(font,(scroll+1)+"–"+Math.min(scroll+rows.size(),filtered.size())+" / "+filtered.size(),width-100,height-12,0xAAAAAA);
     }
-    @Override public void onClose(){minecraft.setScreen(parent);}
+    @Override public void onClose(){minecraft.gui.setScreen(parent);}
     @Override public boolean isPauseScreen(){return false;}
 }

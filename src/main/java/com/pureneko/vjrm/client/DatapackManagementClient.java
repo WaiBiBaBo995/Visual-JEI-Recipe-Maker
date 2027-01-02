@@ -47,10 +47,10 @@ public final class DatapackManagementClient {
     }
     public static void receive(DatapackManagementNetwork.Response response){
         var p=pending.remove(response.token());
-        if(p!=null&&Minecraft.getInstance().screen==p.owner)p.callback.accept(response);
+        if(p!=null&&Minecraft.getInstance().gui.screen()==p.owner)p.callback.accept(response);
     }
     public static void tick(){
-        long now=System.currentTimeMillis();var screen=Minecraft.getInstance().screen;
+        long now=System.currentTimeMillis();var screen=Minecraft.getInstance().gui.screen();
         var expired=pending.entrySet().stream().filter(e->e.getValue().owner!=screen||e.getValue().until<now).toList();
         for(var e:expired){pending.remove(e.getKey());if(e.getValue().owner==screen)e.getValue().callback.accept(new DatapackManagementNetwork.Response(e.getKey(),false,"vjrm.error.source_timeout","{}"));}
     }

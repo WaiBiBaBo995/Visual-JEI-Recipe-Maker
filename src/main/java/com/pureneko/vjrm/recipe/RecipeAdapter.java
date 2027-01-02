@@ -12,5 +12,5 @@ public interface RecipeAdapter<T extends Recipe<?>> {
     List<RecipeField> fields(Recipe<?> recipe);
     JsonObject write(RecipeEditorState state);
     RecipeEditorState read(Recipe<?> recipe, JsonObject source);
-    default ItemStack result(Recipe<?> recipe) { return recipe.display().stream().findFirst().map(d->d.result().resolveForFirstStack(new net.minecraft.util.context.ContextMap.Builder().create(net.minecraft.world.item.crafting.display.SlotDisplayContext.CONTEXT))).orElse(ItemStack.EMPTY); }
+    default ItemStack result(Recipe<?> recipe) { return recipe.display().stream().findFirst().map(d->d.result().resolveForFirstStack(net.minecraft.util.context.ContextMap.EMPTY)).orElse(ItemStack.EMPTY); }
 }

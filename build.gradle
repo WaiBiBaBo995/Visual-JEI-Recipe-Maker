@@ -1,5 +1,5 @@
-plugins { id 'net.fabricmc.fabric-loom' version '1.16.3'; id 'java-library' }
-version = "${mod_version}+26.1.2-fabric"
+plugins { id 'net.fabricmc.fabric-loom' version '1.17.21'; id 'java-library' }
+version = "${mod_version}+${minecraft_version}-fabric"
 group = mod_group_id
 base.archivesName = 'visual-jei-recipe-maker'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
@@ -22,7 +22,7 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     compileOnly("mezz.jei:jei-${minecraft_version}-fabric:${jei_version}") { transitive=false }
-    if(!project.hasProperty('withoutJei') && (!project.hasProperty('viewer') || project.property('viewer')!='emi'))runtimeOnly("mezz.jei:jei-${minecraft_version}-fabric:${jei_version}") { transitive=false }
+    if (!project.hasProperty("withoutJei")) runtimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
 }
 processResources { inputs.property 'version',mod_version; filesMatching('fabric.mod.json') { expand version:mod_version } }
 jar { manifest { attributes('Implementation-Version':project.version) } }
@@ -35,18 +35,21 @@ tasks.named('runServerCheck') { doFirst {
     if(!project.hasProperty('verifyRuntime'))throw new GradleException('Use -PverifyRuntime')
     file('build/verification/server/result.txt').delete()
     def dir=file('run/server-check');dir.mkdirs();new File(dir,'eula.txt').text='eula=true\n'
-    def props=new File(dir,'server.properties');if(!props.exists())props.text='online-mode=false\nserver-port=25577\nlevel-name=world\nlevel-type=minecraft:flat\ngenerate-structures=false\nview-distance=2\nsimulation-distance=2\n'
+    def props=new File(dir,'server.properties');if(!props.exists())props.text='server-ip=127.0.0.1\nonline-mode=false\nserver-port=25577\nlevel-name=world\nlevel-type=minecraft:flat\ngenerator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}\ngenerate-structures=false\nview-distance=2\nsimulation-distance=2\n'
 } }
 tasks.named('runClientCheck') { doFirst {
     if(!project.hasProperty('verifyRuntime'))throw new GradleException('Use -PverifyRuntime')
-    file('build/verification/client/result.txt').delete()
+    if (!project.hasProperty('verifyIcons')) file('build/verification/client/result.txt').delete()
     def world=file('run/client-check/saves/Vjrm UI Verification')
     if(!world.exists()) {if(!file('run/server-check/world/level.dat').exists())throw new GradleException('Run verifyServer first');copy { from 'run/server-check/world';into world } }
-    def options=file('run/client-check/options.txt');if(!options.exists())options.text='lang:zh_cn\nguiScale:2\nrenderDistance:2\nsimulationDistance:2\nmaxFps:60\nsoundCategory_master:0.0\n'
+    def config=file('run/client-check/config/vjrm-server.json')
+    config.parentFile.mkdirs()
+    if(!config.exists())config.text='{"exportPermissionLevel":0}'
+    def options=file('run/client-check/options.txt');if(!options.exists())options.text='lang:zh_cn\nguiScale:2\nrenderDistance:2\nsimulationDistance:5\npauseOnLostFocus:false\nmaxFps:60\nsoundCategory_master:0.0\n'
 } }
 ['Server','Client'].each { side -> tasks.register("verify${side}") {
     dependsOn "run${side}Check"
-    doLast {def result=file("build/verification/${side.toLowerCase()}/result.txt");if(!result.exists()||!result.text.startsWith('PASS:'))throw new GradleException("${side} checks failed; see ${result}")}
+    doLast {def result = side == 'Client' && project.hasProperty('verifyIcons') ? file('build/verification/icons/result.txt') : file("build/verification/${side.toLowerCase()}/result.txt");if(!result.exists()||!result.text.startsWith('PASS:'))throw new GradleException("${side} checks failed; see ${result}")}
 } }
 
 tasks.matching { it.name in ['runServerCheck','runClientCheck'] }.configureEach {

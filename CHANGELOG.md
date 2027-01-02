@@ -1,5 +1,9 @@
 # Changelog -English-
 
+## 1.0.7 for Minecraft 26.3 (Fabric)
+
+- Ported the editor and JEI previews to JEI 31.25.0.136. Updated keyboard, text and mouse input for 26.3. Exported recipe packs use format 121.0.
+
 ## 1.0.7 — 2027-01-01
 
 - Click the button to the right of the vanilla crafting grid to switch between **Shaped** and **Shapeless**. It shows the current mode. Switching keeps every ingredient in place, including duplicates, and preserves the result and recipe ID.
@@ -163,6 +167,10 @@ Historical installation: replace old VJRM with the matching 0.5.0 JAR and instal
 Historical test results describe the corresponding releases; they are not new runtime verification of 1.0.3.
 
 # 更新记录 -中文-
+
+## 1.0.7 适配 Minecraft 26.3（Fabric）
+
+- 编辑器和配方预览适配 JEI 31.25.0.136，更新键盘、文字输入及鼠标操作。导出的配方数据包使用 121.0 格式。
 
 ## 1.0.7 — 2027-01-01
 

@@ -8,6 +8,6 @@ public final class ExportResultHandler {
         Component detail=result.detail().equals("permission")||result.detail().equals("rate")?Component.translatable("vjrm.result."+result.detail()):Component.literal(result.detail());
         Component text=Component.translatable(result.success()?"vjrm.server_exported":"vjrm.error.invalid",detail);
         if(Minecraft.getInstance().player!=null)Minecraft.getInstance().player.sendSystemMessage(text);
-        if(Minecraft.getInstance().screen instanceof RecipeEditorScreen screen)screen.exportResult(result.success(),result.detail());
+        if(Minecraft.getInstance().gui.screen() instanceof RecipeEditorScreen screen)screen.exportResult(result.success(),result.detail());
     }
 }

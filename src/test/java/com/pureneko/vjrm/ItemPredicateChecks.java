@@ -8,7 +8,7 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.Ingredient;
 import java.util.List;
 
-/** Output predicates use the 26.1.2 ingredient codec, while stack results keep id/count. */
+/** Output predicates use the 26.3 ingredient codec, while stack results keep id/count. */
 public final class ItemPredicateChecks {
     private static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
     private static RecipeDocument document(String json){return new RecipeDocument(JsonParser.parseString(json).getAsJsonObject());}
@@ -65,7 +65,7 @@ public final class ItemPredicateChecks {
         catch(IllegalArgumentException expected){check(vanilla.json().equals(before),"Rejected stack tag mutated recipe");}
         vanilla.accept(stack,new ItemStack(Items.DIAMOND),3,registries);vanilla.decode(registries);
         check(vanilla.get(stack).getAsJsonObject().get("id").getAsString().equals("minecraft:diamond")&&vanilla.quantity(stack)==3,"Ordinary stack output changed its codec");
-        System.out.println("PASS 26.1.2 item/tag output predicates: compact strings, alternatives, nested counts, preview/binding, role overrides and ItemStack restrictions");
+        System.out.println("PASS 26.3 item/tag output predicates: compact strings, alternatives, nested counts, preview/binding, role overrides and ItemStack restrictions");
     }
 }
 

@@ -48,19 +48,29 @@ with zipfile.ZipFile(SOURCE) as jar:
         metadata = json.loads(jar.read('fabric.mod.json'))
         assert metadata['version'] == VERSION, metadata['version']
         assert metadata['depends']['minecraft'] == MC
-        assert 'fabric-api' in metadata['depends']
+        assert metadata['depends']['fabricloader'] == '>=' + PROPERTIES['loader_version']
+        assert metadata['depends']['fabric-api'] == '>=' + PROPERTIES['fabric_api_version'].split('+')[0]
+        assert metadata['breaks']['jei'] == '<' + PROPERTIES['jei_version']
         assert metadata['entrypoints']['jei_mod_plugin'] == ['com.pureneko.vjrm.client.VjrmJeiPlugin']
         assert not any(n in names for n in ('META-INF/mods.toml', 'META-INF/neoforge.mods.toml'))
         assert all(b'net/neoforged/' not in jar.read(n) and b'net/minecraftforge/' not in jar.read(n) for n in classes)
         editor = jar.read('com/pureneko/vjrm/client/RecipeEditorScreen.class')
-        assert (b'net/minecraft/class_310' in editor) == (MC != '26.1.2'), 'Incorrect Fabric remapping'
+        assert (b'net/minecraft/class_310' in editor) == (MC != '26.3'), 'Incorrect Fabric remapping'
     else:
         descriptor = 'META-INF/mods.toml' if LOADER == 'forge' else 'META-INF/neoforge.mods.toml'
         raw = jar.read(descriptor).decode('utf-8')
         assert '${' not in raw, 'Unresolved loader metadata'
-        mods = tomllib.loads(raw)['mods']
+        metadata = tomllib.loads(raw)
+        mods = metadata['mods']
+        if LOADER == 'neoforge' and MC == '26.3':
+            deps = {d['modId']: d for d in metadata['dependencies']['vjrm']}
+            assert deps['minecraft']['versionRange'] == f'[{MC}]'
+            assert deps['neoforge']['versionRange'] == '[' + PROPERTIES['neo_version'] + ',)'
+            assert deps['jei']['versionRange'] == '[' + PROPERTIES['jei_version'] + ',)'
+            assert deps['jei']['side'] == 'CLIENT' and deps['jei']['type'] == 'optional'
         assert len(mods) == 1 and mods[0]['modId'] == 'vjrm' and mods[0]['version'] == VERSION, mods
-    if MC == '26.1.2':
+    if MC == '26.3':
+        assert not any(b'org/lwjgl/glfw/' in jar.read(n) for n in classes), 'Legacy GLFW reference'
         assert not any('/Emi' in n or n == 'vjrm.mixins.json' for n in names)
     else:
         assert 'com/pureneko/vjrm/client/mixin/EmiRecipeDisplayMixin.class' in names
@@ -68,7 +78,7 @@ with zipfile.ZipFile(SOURCE) as jar:
     if LOADER != 'fabric' and MC in ('1.20.1', '1.21.1'):
         for required in ('recipe/GtRecipeSupport', 'recipe/GtRecipeScript', 'export/ScriptExporter', 'client/GtContentScreen'):
             assert f'com/pureneko/vjrm/{required}.class' in names, f'Missing new integration: {required}'
-    if LOADER == 'neoforge' and MC == '26.1.2':
+    if LOADER == 'neoforge' and MC == '26.3':
         assert 'com/pureneko/vjrm/recipe/AspectSupport.class' in names
 
 OUT = ROOT / 'dist'

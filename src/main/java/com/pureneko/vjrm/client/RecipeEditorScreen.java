@@ -1,5 +1,7 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.google.gson.*;
 import com.pureneko.vjrm.recipe.RecipeDocument;
 import com.pureneko.vjrm.recipe.CraftingGrid;
@@ -145,11 +147,11 @@ public final class RecipeEditorScreen extends VjrmScreen {
         uiScale=Math.max(0.2f,Math.min(1f,Math.min((height-12f)/panelHeight(),(width-12f)/panelWidth())));
         draggedInventory=ItemStack.EMPTY;inventoryDragging=false;
         int x=panelX()+8,y=panelY(),w=panelWidth()-16,c=controlsY();
-        var typeButton=button(x,y+22,92,"type",b->minecraft.setScreen(new RecipeTypeScreen(this)));
-        button(x+96,y+22,44,"numbers",b->minecraft.setScreen(new NumericFieldsScreen(this,document,()->{refresh();status=t("changed","JSON");})));
+        var typeButton=button(x,y+22,92,"type",b->minecraft.gui.setScreen(new RecipeTypeScreen(this)));
+        button(x+96,y+22,44,"numbers",b->minecraft.gui.setScreen(new NumericFieldsScreen(this,document,()->{refresh();status=t("changed","JSON");})));
         typeButton.setTooltip(Tooltip.create(t("type.name",document.type())));
         idBox=addRenderableWidget(new EditBox(font,x+144,y+22,w-144,18,t("recipe_id")));idBox.setMaxLength(200);idBox.setValue(recipeId);idBox.setResponder(s->recipeId=s);idBox.setTooltip(Tooltip.create(t("recipe_id")));
-        button(x+w-82,y+40,82,"manage.open",b->minecraft.setScreen(new DatapackManagementScreen(this)));
+        button(x+w-82,y+40,82,"manage.open",b->minecraft.gui.setScreen(new DatapackManagementScreen(this)));
         if(!sourceRecipeId.isEmpty())button(x+w-158,y+40,74,"manage.disable",b->confirmDisable());
         fieldButton=button(x,y+60,w-128,"field",b->cycleField());
         button(x+w-124,y+60,60,"manual.open",b->openManualFields());
@@ -158,7 +160,7 @@ public final class RecipeEditorScreen extends VjrmScreen {
         countBox=addRenderableWidget(new EditBox(font,x+w-49,c+22,49,18,t("amount")));countBox.setMaxLength(19);countBox.setValue(amount);countBox.setResponder(s->amount=s);
         int bw=(w-4)/2;
         button(x,c+44,bw,"apply",b->applyValue());
-        button(x+bw+4,c+44,w-bw-4,"json",b->minecraft.setScreen(new JsonDraftScreen(this,document.json(),json->{
+        button(x+bw+4,c+44,w-bw-4,"json",b->minecraft.gui.setScreen(new JsonDraftScreen(this,document.json(),json->{
             boolean changed=!document.type().equals(json.get("type").getAsString());
             if (!changed && document.type().equals(CraftingGrid.SHAPELESS)) {
                 var positions = CraftingGrid.remap(document.json().getAsJsonArray("ingredients"),
@@ -205,8 +207,8 @@ public final class RecipeEditorScreen extends VjrmScreen {
     private void confirmDisable(){
         if(disabling||sourceRecipeId.isEmpty()||!validTargetPack())return;
         String pack=targetPack,id=sourceRecipeId;packBox.dismiss();
-        minecraft.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(ok->{
-            minecraft.setScreen(this);if(ok)disableRecipe(pack,id,false);
+        minecraft.gui.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(ok->{
+            minecraft.gui.setScreen(this);if(ok)disableRecipe(pack,id,false);
         },t("manage.disable_question"),t("manage.disable_details",id,pack).copy().append("\n\n").append(t("manage.disable_confirm"))));
     }
     private void disableRecipe(String pack,String id,boolean move){
@@ -216,7 +218,7 @@ public final class RecipeEditorScreen extends VjrmScreen {
             if(!response.success()){
                 if(response.detail().equals("conflict")){
                     String owner=JsonParser.parseString(response.json()).getAsJsonObject().get("pack").getAsString();
-                    minecraft.setScreen(new DatapackConflictScreen(this,owner,()->disableRecipe(owner,id,false),()->disableRecipe(pack,id,true)));
+                    minecraft.gui.setScreen(new DatapackConflictScreen(this,owner,()->disableRecipe(owner,id,false),()->disableRecipe(pack,id,true)));
                 }else status=t("error.invalid",DatapackManagementClient.error(response.detail()));
                 return;
             }
@@ -424,7 +426,7 @@ public final class RecipeEditorScreen extends VjrmScreen {
     private void openManualFields(){
         int index=selectedSlot==null?-1:drawSlots().indexOf(selectedSlot);
         Field initial=selectedSlot==null?selected:bindings.get(selectedSlot);
-        minecraft.setScreen(new ManualFieldScreen(this,document,initial,field->{
+        minecraft.gui.setScreen(new ManualFieldScreen(this,document,initial,field->{
             new RecipeDocument(document.json()).addManualField(field);
             saveProfile(store->{if(index>=0&&layout!=null)store.putFieldAndBind(document.type(),field,profileLayout(),index);else store.putField(document.type(),field);});
             document.addManualField(field);selected=field;
@@ -577,7 +579,7 @@ public final class RecipeEditorScreen extends VjrmScreen {
             if(!response.success()){
                 if(response.detail().equals("conflict")){
                     String owner=JsonParser.parseString(response.json()).getAsJsonObject().get("pack").getAsString();
-                    minecraft.setScreen(new DatapackConflictScreen(this,owner,()->{targetPack=owner;overwrite=true;exportManaged(client,false);},()->{overwrite=true;exportManaged(client,true);}));
+                    minecraft.gui.setScreen(new DatapackConflictScreen(this,owner,()->{targetPack=owner;overwrite=true;exportManaged(client,false);},()->{overwrite=true;exportManaged(client,true);}));
                 }else status=t("error.invalid",DatapackManagementClient.error(response.detail()));
                 return;
             }
@@ -590,12 +592,12 @@ public final class RecipeEditorScreen extends VjrmScreen {
         if(packBox!=null&&packBox.popupClick(x/uiScale,y/uiScale,button))return true;
         if(RecipePreview.hooks().mouseClicked(x,y,button))return true;
         x/=uiScale;y/=uiScale;
-        if(button==0&&minecraft.player!=null){
+        if(button==InputConstants.MOUSE_BUTTON_LEFT&&minecraft.player!=null){
             int slot=inventorySlot(x,y);
             if(slot>=0){draggedInventory=minecraft.player.getInventory().getItem(slot).copy();dragStartX=x;dragStartY=y;inventoryDragging=false;return true;}
         }
         if(layout!=null)for(var slot:drawSlots())if(screenRect(slot).contains((int)x,(int)y)){
-            selectedSlot=slot;if(bindings.containsKey(slot)){selected=bindings.get(slot);updateField();if(!selected.raw())slot.getDisplayedIngredient().ifPresent(i->{Object v=i.getIngredient();if(v instanceof ItemStack s){valueBox.setValue(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString());countBox.setValue(Integer.toString(s.getCount()));}else if(v instanceof FluidStack f){valueBox.setValue(net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(f.getFluid()).toString());countBox.setValue(Integer.toString(f.getAmount()));}else if(ChemicalSupport.isStack(v)){valueBox.setValue(ChemicalSupport.id(v));countBox.setValue(Long.toString(document.chemicalAmount(selected)));}});if(button==1)remove(x,y);else status=t("selected",selected.label());}else {Component reason=t(slot.getRole()==Role.CATALYST?"error.catalyst":slot.getRole()==Role.RENDER_ONLY?"error.display_slot":"unbound");if(button==1)reject(reason,x,y);else status=reason;}return true;
+            selectedSlot=slot;if(bindings.containsKey(slot)){selected=bindings.get(slot);updateField();if(!selected.raw())slot.getDisplayedIngredient().ifPresent(i->{Object v=i.getIngredient();if(v instanceof ItemStack s){valueBox.setValue(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString());countBox.setValue(Integer.toString(s.getCount()));}else if(v instanceof FluidStack f){valueBox.setValue(net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(f.getFluid()).toString());countBox.setValue(Integer.toString(f.getAmount()));}else if(ChemicalSupport.isStack(v)){valueBox.setValue(ChemicalSupport.id(v));countBox.setValue(Long.toString(document.chemicalAmount(selected)));}});if(button==InputConstants.MOUSE_BUTTON_RIGHT)remove(x,y);else status=t("selected",selected.label());}else {Component reason=t(slot.getRole()==Role.CATALYST?"error.catalyst":slot.getRole()==Role.RENDER_ONLY?"error.display_slot":"unbound");if(button==InputConstants.MOUSE_BUTTON_RIGHT)reject(reason,x,y);else status=reason;}return true;
         }return super.mouseClicked(x,y,button);
     }
     private Rect2i inventoryRect(int index){
@@ -605,7 +607,7 @@ public final class RecipeEditorScreen extends VjrmScreen {
     private int inventorySlot(double x,double y){for(int i=0;i<36;i++)if(inventoryRect(i).contains((int)x,(int)y))return i;return -1;}
     @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
         if(RecipePreview.hooks().mouseDragged(x,y,button,dx,dy))return true;
-        if(button==0&&!draggedInventory.isEmpty()){
+        if(button==InputConstants.MOUSE_BUTTON_LEFT&&!draggedInventory.isEmpty()){
             if(Math.hypot(x/uiScale-dragStartX,y/uiScale-dragStartY)>2)inventoryDragging=true;
             return true;
         }
@@ -613,7 +615,7 @@ public final class RecipeEditorScreen extends VjrmScreen {
     }
     @Override public boolean mouseReleased(double x,double y,int button){
         if(RecipePreview.hooks().mouseReleased(x,y,button))return true;
-        if(button==0&&!draggedInventory.isEmpty()){
+        if(button==InputConstants.MOUSE_BUTTON_LEFT&&!draggedInventory.isEmpty()){
             var stack=draggedInventory;draggedInventory=ItemStack.EMPTY;
             if(inventoryDragging)for(var target:dropTargets(stack))if(target.area().contains((int)x,(int)y)){accept(target,stack);break;}
             inventoryDragging=false;return true;
@@ -621,11 +623,11 @@ public final class RecipeEditorScreen extends VjrmScreen {
         return super.mouseReleased(x/uiScale,y/uiScale,button);
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){return packBox!=null&&packBox.popupScroll(x/uiScale,y/uiScale,dy)||RecipePreview.hooks().mouseScrolled(x,y,dx,dy)||super.mouseScrolled(x/uiScale,y/uiScale,dx,dy);}
-    @Override public boolean keyPressed(int key,int scan,int modifiers){return packBox!=null&&packBox.popupKey(key)||RecipePreview.hooks().keyPressed(key,scan,modifiers)||super.keyPressed(key,scan,modifiers);}
+    @Override public boolean keyPressed(int key,int keycode,int modifiers){return packBox!=null&&packBox.popupKey(key)||RecipePreview.hooks().keyPressed(key,keycode,modifiers)||super.keyPressed(key,keycode,modifiers);}
     @Override public boolean charTyped(char character,int modifiers){return RecipePreview.hooks().charTyped(character,modifiers)||super.charTyped(character,modifiers);}
     @Override public void tick(){if(!RecipePreview.available()){layout=null;bindings.clear();}else if(layout!=null){layout.tick();if(usingSourceLayout)overrideSourceSlots();}}
     @Override public boolean isPauseScreen(){return false;}
-    @Override public void onClose(){minecraft.setScreen(parent);}
+    @Override public void onClose(){minecraft.gui.setScreen(parent);}
     @Override protected float backgroundScale(){return uiScale;}
     @Override public void renderBackground(LegacyGraphics g,int mx,int my,float pt){g.fill(panelX(),panelY(),panelX()+panelWidth(),panelY()+panelHeight(),0xF01B2029);}
     @Override public void render(LegacyGraphics g,int mx,int my,float pt){

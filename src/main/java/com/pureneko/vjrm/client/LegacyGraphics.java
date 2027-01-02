@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import org.joml.Vector2f;
 import java.util.List;
 
-/** Converts the editor's drawing operations into 26.1 GUI render-state extraction. */
+/** Converts the editor's drawing operations into 26.3 GUI render-state extraction. */
 public final class LegacyGraphics {
     private static int textColor(int color){return (color&0xFF000000)==0?color|0xFF000000:color;}
     public final GuiGraphicsExtractor nativeGraphics;

@@ -1,5 +1,9 @@
 package com.pureneko.vjrm.recipe;
 
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.util.context.ContextMap;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+
 import com.google.gson.*;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.HolderLookup;
@@ -67,7 +71,7 @@ public final class RecipeDocument {
             // A permissive integer codec may silently truncate/overflow a number. Check fields the
             // serializer also encodes, while retaining unknown extension fields in the original JSON.
             Optional<JsonElement> encoded;
-            try{encoded=Recipe.CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE),decoded).result();}catch(RuntimeException ex){encoded=Optional.empty();}
+            try{encoded=Recipe.DIRECT_CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE),decoded).result();}catch(RuntimeException ex){encoded=Optional.empty();}
             if(encoded.isPresent()&&encoded.get().isJsonObject()){
                 var roundtrip=new RecipeDocument(encoded.get().getAsJsonObject());
                 for(var change:changes.entrySet()){
@@ -85,10 +89,10 @@ public final class RecipeDocument {
     }
     public String type() { return json.get("type").getAsString(); }
     public Recipe<?> decode(HolderLookup.Provider registries) {
-        return Recipe.CODEC.parse(registries.createSerializationContext(JsonOps.INSTANCE), json).getOrThrow();
+        return Recipe.DIRECT_CODEC.parse(registries.createSerializationContext(JsonOps.INSTANCE), json).getOrThrow();
     }
     public static RecipeDocument copy(Recipe<?> recipe, HolderLookup.Provider registries) {
-        return new RecipeDocument(Recipe.CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE), recipe).getOrThrow().getAsJsonObject());
+        return new RecipeDocument(Recipe.DIRECT_CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE), recipe).getOrThrow().getAsJsonObject());
     }
     public static RecipeDocument template(String type) {
         JsonObject j = new JsonObject(); j.addProperty("type", "minecraft:" + type);
@@ -332,7 +336,12 @@ public final class RecipeDocument {
         }else{
             if(!f.output()||itemPredicate(f)){
                 var ingredient=Ingredient.CODEC.parse(ops,leaf).result();
-                if(ingredient.isPresent()){int count=quantity;return ingredient.get().display().resolveForStacks(new net.minecraft.util.context.ContextMap.Builder().withParameter(net.minecraft.world.item.crafting.display.SlotDisplayContext.REGISTRIES,registries).create(net.minecraft.world.item.crafting.display.SlotDisplayContext.CONTEXT)).stream().map(stack->stack.copyWithCount(count)).toList();}
+                if (ingredient.isPresent()) {
+                    var context = ContextMap.builder();
+                    if (registries instanceof RegistryAccess access) context.set(SlotDisplayContext.REGISTRIES, access);
+                    return ingredient.get().display().resolveForStacks(context.buildAndValidate(SlotDisplayContext.CONTEXT))
+                            .stream().map(stack -> stack.copyWithCount(quantity)).toList();
+                }
             }
             var stack=net.minecraft.world.item.ItemStackTemplate.CODEC.parse(ops,leaf).result();if(stack.isPresent())return List.of(stack.get().create());
             String id=leaf.isJsonPrimitive()?leaf.getAsString():leaf.isJsonObject()&&leaf.getAsJsonObject().has("item")?leaf.getAsJsonObject().get("item").getAsString():null;

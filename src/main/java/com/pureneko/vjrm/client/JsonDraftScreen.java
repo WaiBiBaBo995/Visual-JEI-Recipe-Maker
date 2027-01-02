@@ -1,5 +1,7 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.google.gson.*;
 import com.pureneko.vjrm.recipe.RecipeDocument;
 import net.minecraft.util.Util;
@@ -7,7 +9,6 @@ import com.pureneko.vjrm.client.LegacyGraphics;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 import java.util.function.Consumer;
 
 final class JsonDraftScreen extends VjrmScreen {
@@ -38,7 +39,7 @@ final class JsonDraftScreen extends VjrmScreen {
         apply.active=valid;
     }
     private void apply(){
-        try{var json=JsonSyntax.parse(draft);new RecipeDocument(json).decode(minecraft.level.registryAccess());save.accept(json);minecraft.setScreen(parent);}
+        try{var json=JsonSyntax.parse(draft);new RecipeDocument(json).decode(minecraft.level.registryAccess());save.accept(json);minecraft.gui.setScreen(parent);}
         catch(RuntimeException ex){status=Component.translatable("vjrm.error.invalid",ex.getMessage());}
     }
     private void format(){
@@ -47,10 +48,10 @@ final class JsonDraftScreen extends VjrmScreen {
         setFocused(box);box.setFocused(true);
     }
     @Override public void tick(){if(validateAt>0&&Util.getMillis()>=validateAt)validate();}
-    @Override public boolean keyPressed(int key,int scan,int modifiers){
-        if(hasControlDown()&&key==GLFW.GLFW_KEY_S){apply();return true;}
-        if(hasControlDown()&&hasShiftDown()&&key==GLFW.GLFW_KEY_F){format();return true;}
-        return super.keyPressed(key,scan,modifiers);
+    @Override public boolean keyPressed(int key,int keycode,int modifiers){
+        if(hasControlDown()&&keycode=='s'){apply();return true;}
+        if(hasControlDown()&&hasShiftDown()&&keycode==InputConstants.KEYCODE_F){format();return true;}
+        return super.keyPressed(key,keycode,modifiers);
     }
     @Override public void renderBackground(LegacyGraphics g,int x,int y,float pt){g.fill(0,0,width,height,0xEE151922);}
     @Override public void render(LegacyGraphics g,int x,int y,float pt){
@@ -62,5 +63,5 @@ final class JsonDraftScreen extends VjrmScreen {
         if(y>=height-64&&y<height-40)g.renderTooltip(font,font.split(status,Math.max(80,width-40)),x,y);
     }
     @Override public boolean isPauseScreen(){return false;}
-    @Override public void onClose(){minecraft.setScreen(parent);}
+    @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }

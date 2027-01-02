@@ -9,8 +9,8 @@ public final class VjrmClientEvents {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc->cleanLocal());
         ClientTickEvents.END_CLIENT_TICK.register(mc->{
             RecipeSources.tick();DatapackManagementClient.tick();
-            if(!cleanedLocal&&Minecraft.getInstance().level!=null){cleanedLocal=true;cleanLocal();}if(mc.screen==null)toggleHeld=false;
-            while(VjrmKeybinds.OPEN.consumeClick())if(mc.level!=null)mc.setScreen(new RecipeEditorScreen());
+            if(!cleanedLocal&&Minecraft.getInstance().level!=null){cleanedLocal=true;cleanLocal();}if(mc.gui.screen()==null)toggleHeld=false;
+            while(VjrmKeybinds.OPEN.consumeClick())if(mc.level!=null)mc.gui.setScreen(new RecipeEditorScreen());
             while(VjrmKeybinds.COPY_BUTTON.consumeClick())toggle();
         });
         ScreenEvents.AFTER_INIT.register((mc,screen,width,height)->{

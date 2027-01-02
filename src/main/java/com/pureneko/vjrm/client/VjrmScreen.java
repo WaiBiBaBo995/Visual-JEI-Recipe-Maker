@@ -1,5 +1,7 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,11 +28,11 @@ public abstract class VjrmScreen extends Screen {
     public boolean mouseReleased(double x,double y,int button){return super.mouseReleased(mouse(x,y,button));}
     @Override public boolean mouseDragged(MouseButtonEvent event,double dx,double dy){return mouseDragged(event.x(),event.y(),event.button(),dx,dy);}
     public boolean mouseDragged(double x,double y,int button,double dx,double dy){return super.mouseDragged(mouse(x,y,button),dx,dy);}
-    @Override public boolean keyPressed(KeyEvent event){inputModifiers=event.modifiers();return keyPressed(event.key(),event.scancode(),event.modifiers());}
+    @Override public boolean keyPressed(KeyEvent event){inputModifiers=event.modifiers();return keyPressed(event.key(),event.keycode(),event.modifiers());}
     @Override public boolean keyReleased(KeyEvent event){inputModifiers=event.modifiers();return super.keyReleased(event);}
-    public boolean keyPressed(int key,int scan,int modifiers){inputModifiers=modifiers;return super.keyPressed(new KeyEvent(key,scan,modifiers));}
+    public boolean keyPressed(int key,int keycode,int modifiers){inputModifiers=modifiers;return super.keyPressed(new KeyEvent(key,keycode,modifiers));}
     @Override public boolean charTyped(CharacterEvent event){return event.codepoint()<=Character.MAX_VALUE?charTyped((char)event.codepoint(),inputModifiers):super.charTyped(event);}
     public boolean charTyped(char character,int modifiers){return super.charTyped(new CharacterEvent(character));}
     public static boolean hasControlDown(){return new KeyEvent(0,0,inputModifiers).hasControlDownWithQuirk();}
-    public static boolean hasShiftDown(){return (inputModifiers&org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT)!=0;}
+    public static boolean hasShiftDown(){return (inputModifiers&InputConstants.MOD_SHIFT)!=0;}
 }

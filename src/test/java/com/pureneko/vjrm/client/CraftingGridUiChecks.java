@@ -1,5 +1,7 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.pureneko.vjrm.recipe.RecipeDocument;
@@ -53,8 +55,8 @@ final class CraftingGridUiChecks {
         double x = ((int) field(editor, "previewX") + (rect.getX() + rect.getWidth() / 2.) * preview) * scale;
         double y = ((int) field(editor, "previewY") + (rect.getY() + rect.getHeight() / 2.) * preview) * scale;
         if (replacement == null) {
-            check(editor.mouseClicked(x, y, 1), "Right-click missed crafting cell " + cell);
-            editor.mouseReleased(x, y, 1);
+            check(editor.mouseClicked(x, y, InputConstants.MOUSE_BUTTON_RIGHT), "Right-click missed crafting cell " + cell);
+            editor.mouseReleased(x, y, InputConstants.MOUSE_BUTTON_RIGHT);
             return;
         }
         Minecraft.getInstance().player.getInventory().setItem(0, new ItemStack(replacement));
@@ -62,9 +64,9 @@ final class CraftingGridUiChecks {
         inventoryRect.setAccessible(true);
         var start = (Rect2i) inventoryRect.invoke(editor, 0);
         double sx = (start.getX() + 9) * scale, sy = (start.getY() + 9) * scale;
-        editor.mouseClicked(sx, sy, 0);
-        editor.mouseDragged(x, y, 0, x - sx, y - sy);
-        editor.mouseReleased(x, y, 0);
+        editor.mouseClicked(sx, sy, InputConstants.MOUSE_BUTTON_LEFT);
+        editor.mouseDragged(x, y, InputConstants.MOUSE_BUTTON_LEFT, x - sx, y - sy);
+        editor.mouseReleased(x, y, InputConstants.MOUSE_BUTTON_LEFT);
     }
 
     private static JsonObject toggle(RecipeEditorScreen editor, String expectedType, JsonObject original) throws Exception {
@@ -78,8 +80,8 @@ final class CraftingGridUiChecks {
         float scale = (float) field(editor, "uiScale");
         double x = (button.getX() + button.getWidth() / 2.) * scale;
         double y = (button.getY() + button.getHeight() / 2.) * scale;
-        check(editor.mouseClicked(x, y, 0), "Crafting button click missed");
-        editor.mouseReleased(x, y, 0);
+        check(editor.mouseClicked(x, y, InputConstants.MOUSE_BUTTON_LEFT), "Crafting button click missed");
+        editor.mouseReleased(x, y, InputConstants.MOUSE_BUTTON_LEFT);
         check(!label.equals(((Button) field(editor, "craftingButton")).getMessage().getString()), "Stale mode label");
         var doc = (RecipeDocument) field(editor, "document");
         check(doc.type().equals("minecraft:crafting_" + expectedType), "Wrong mode after toggle");
@@ -95,24 +97,24 @@ final class CraftingGridUiChecks {
         var slot = inputs(editor).get(8);
         var area = editor.dropTargets(new ItemStack(Items.STONE)).stream()
                 .filter(t -> t.slot() == slot).findFirst().orElseThrow().area();
-        editor.mouseClicked(area.getX() + 2, area.getY() + 2, 0);
-        editor.mouseReleased(area.getX() + 2, area.getY() + 2, 0);
+        editor.mouseClicked(area.getX() + 2, area.getY() + 2, InputConstants.MOUSE_BUTTON_LEFT);
+        editor.mouseReleased(area.getX() + 2, area.getY() + 2, InputConstants.MOUSE_BUTTON_LEFT);
         editor.init(Minecraft.getInstance(), 427, 240);
         var apply = editor.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(b -> b.getMessage().equals(Component.translatable("vjrm.apply"))).findFirst().orElseThrow();
-        apply.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+        apply.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN,InputConstants.KEYCODE_RETURN,0));
         ((EditBox) field(editor, "valueBox")).setValue("minecraft:iron_ingot");
-        apply.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+        apply.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN,InputConstants.KEYCODE_RETURN,0));
         expect(editor, Map.of(0, Items.STONE, 4, Items.STONE, 8, Items.IRON_INGOT));
     }
 
     static void run() throws Exception {
         var mc = Minecraft.getInstance();
-        var previous = mc.screen;
+        var previous = mc.gui.screen();
         var saved = mc.player.getInventory().getItem(0).copy();
         try {
             var furnace = new RecipeEditorScreen(RecipeDocument.template("smelting"), null, ID, null);
-            mc.setScreen(furnace);
+            mc.gui.setScreen(furnace);
             var hidden = (Button) field(furnace, "craftingButton");
             check(hidden == null || !hidden.visible, "Crafting button visible on a furnace");
             var recipe = JsonParser.parseString("""
@@ -121,10 +123,10 @@ final class CraftingGridUiChecks {
                      "group":"grid_test","category":"misc","custom_extension":42}
                     """).getAsJsonObject();
             var editor = new RecipeEditorScreen(new RecipeDocument(recipe), null, ID, null);
-            mc.setScreen(editor);
+            mc.gui.setScreen(editor);
             applyAfterResize(editor);
             editor = new RecipeEditorScreen(new RecipeDocument(recipe), null, ID, null);
-            mc.setScreen(editor);
+            mc.gui.setScreen(editor);
             edit(editor, 4, Items.EMERALD);
             expect(editor, Map.of(0, Items.STONE, 4, Items.EMERALD, 8, Items.STONE));
             edit(editor, 8, null);
@@ -138,9 +140,9 @@ final class CraftingGridUiChecks {
             check(shapeless.getAsJsonArray("ingredients").size() == 2, "Toggle merged repeated inputs");
             expect(editor, corners);
             var reopened = new RecipeEditorScreen(new RecipeDocument(shapeless), null, ID, null);
-            mc.setScreen(reopened);
+            mc.gui.setScreen(reopened);
             expect(reopened, Map.of(0, Items.STONE, 1, Items.STONE));
-            mc.setScreen(editor);
+            mc.gui.setScreen(editor);
             expect(editor, corners);
             edit(editor, 4, Items.EMERALD);
             expect(editor, Map.of(0, Items.STONE, 4, Items.EMERALD, 8, Items.STONE));
@@ -156,7 +158,7 @@ final class CraftingGridUiChecks {
             System.out.println("PASS crafting grid: mode switch, shared keys, fixed drop and removal positions after ticks");
         } finally {
             mc.player.getInventory().setItem(0, saved);
-            mc.setScreen(previous);
+            mc.gui.setScreen(previous);
         }
     }
 }

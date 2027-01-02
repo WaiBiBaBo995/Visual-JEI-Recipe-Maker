@@ -10,8 +10,8 @@ abstract class LegacyScrollWidget extends AbstractTextAreaWidget {
     @Override protected final void extractContents(GuiGraphicsExtractor graphics,int x,int y,float delta){renderContents(new LegacyGraphics(graphics),x,y,delta);}
     protected abstract void renderContents(LegacyGraphics graphics,int x,int y,float delta);
     protected boolean withinContentAreaPoint(double x,double y){return x>=getX()&&x<getRight()&&y>=getY()&&y<getBottom();}
-    @Override public boolean keyPressed(KeyEvent event){VjrmScreen.inputModifiers=event.modifiers();return keyPressed(event.key(),event.scancode(),event.modifiers());}
-    public boolean keyPressed(int key,int scan,int modifiers){return super.keyPressed(new KeyEvent(key,scan,modifiers));}
+    @Override public boolean keyPressed(KeyEvent event){VjrmScreen.inputModifiers=event.modifiers();return keyPressed(event.key(),event.keycode(),event.modifiers());}
+    public boolean keyPressed(int key,int keycode,int modifiers){return super.keyPressed(new KeyEvent(key,keycode,modifiers));}
     @Override public boolean charTyped(CharacterEvent event){return event.codepoint()<=Character.MAX_VALUE&&charTyped((char)event.codepoint(),VjrmScreen.inputModifiers);}
     public boolean charTyped(char c,int modifiers){return super.charTyped(new CharacterEvent(c));}
     private static MouseButtonEvent mouse(double x,double y,int b){return new MouseButtonEvent(x,y,new MouseButtonInfo(b,VjrmScreen.inputModifiers));}

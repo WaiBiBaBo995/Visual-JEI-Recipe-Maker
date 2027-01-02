@@ -1,2 +1,2 @@
 pluginManagement { repositories { maven { url = "https://maven.fabricmc.net/" }; gradlePluginPortal(); mavenCentral() } }
-rootProject.name="visual-jei-recipe-maker-fabric-26.1.2"
+rootProject.name="visual-jei-recipe-maker-fabric-26.3"

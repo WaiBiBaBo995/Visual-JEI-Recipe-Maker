@@ -49,11 +49,11 @@ final class ManualFieldScreen extends VjrmScreen {
         roleButton=addRenderableWidget(Button.builder(Component.empty(),b->{output=!output;update();}).bounds(x+(w-4)/2+4,height-86,w-(w-4)/2-4,20).build());
         int bw=(w-12)/4;
         addButton=addRenderableWidget(Button.builder(t("add"),b->{
-            try{add.accept(field());minecraft.setScreen(parent);}catch(RuntimeException ex){status=Component.translatable("vjrm.error.invalid",Component.translatable(String.valueOf(ex.getMessage())));}
+            try{add.accept(field());minecraft.gui.setScreen(parent);}catch(RuntimeException ex){status=Component.translatable("vjrm.error.invalid",Component.translatable(String.valueOf(ex.getMessage())));}
         }).bounds(x,height-30,bw,20).build());
-        removeButton=addRenderableWidget(Button.builder(t("remove"),b->{try{remove.accept(JsonFieldPaths.parse(path));minecraft.setScreen(parent);}catch(RuntimeException ex){status=Component.translatable("vjrm.profiles.error");}}).bounds(x+bw+4,height-30,bw,20).build());
+        removeButton=addRenderableWidget(Button.builder(t("remove"),b->{try{remove.accept(JsonFieldPaths.parse(path));minecraft.gui.setScreen(parent);}catch(RuntimeException ex){status=Component.translatable("vjrm.profiles.error");}}).bounds(x+bw+4,height-30,bw,20).build());
         var resetButton=addRenderableWidget(Button.builder(Component.translatable("vjrm.profiles.reset"),b->{
-            try{reset.run();minecraft.setScreen(parent);}catch(RuntimeException ex){status=Component.translatable("vjrm.profiles.error");}
+            try{reset.run();minecraft.gui.setScreen(parent);}catch(RuntimeException ex){status=Component.translatable("vjrm.profiles.error");}
         }).bounds(x+2*(bw+4),height-30,bw,20).build());
         resetButton.setTooltip(Tooltip.create(Component.translatable("vjrm.profiles.reset_help")));
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"),b->onClose()).bounds(x+3*(bw+4),height-30,w-3*(bw+4),20).build());
@@ -91,6 +91,6 @@ final class ManualFieldScreen extends VjrmScreen {
         g.drawString(font,font.plainSubstrByWidth(status.getString(),w),start,height-48,addButton.active?0xFFB5CEA8:0xFFAAAAAA);
     }
     @Override public boolean isPauseScreen(){return false;}
-    @Override public void onClose(){minecraft.setScreen(parent);}
+    @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }
 

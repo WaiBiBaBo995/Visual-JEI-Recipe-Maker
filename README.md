@@ -8,30 +8,33 @@
 See [CHANGELOG.md](CHANGELOG.md) for the full history and [COMPATIBILITY.md](COMPATIBILITY.md)
 for platform-specific integrations.
 
-This branch targets **Minecraft 26.1.2 / Fabric**, version **1.0.7**.
+This branch targets **Minecraft 26.3 / Fabric**, version **1.0.7**.
 
 ## Installation
+
+The test client uses JEI 31.25.0.136 with Mezz Config (`mezz_config`) 0.7.1. If your launcher does not install dependencies automatically, install the matching 26.3 build for your loader.
 
 | Minecraft | Game Java | Fabric Loader | Fabric API | Recipe browser |
 | --- | --- | --- | --- | --- |
 | 1.20.1 | 17 | 0.19.5 | 0.92.12+1.20.1 | JEI 15.74.0.225 or EMI 1.1.24+1.20.1 |
 | 1.21.1 | 21 | 0.19.5 | 0.116.6+1.21.1 | JEI 19.27.0.350 or EMI 1.1.24+1.21.1 |
 | 26.1.2 | 25 | 0.19.5 | 0.155.3+26.1.2 | JEI 29.47.0.111 |
+| 26.3 | 25 | 0.20.1 | 0.170.0+26.3 | JEI 31.25.0.136 |
 
-Install the VJRM JAR for this branch's Minecraft version alongside the matching Fabric API and browser. Fabric 1.20.1/1.21.1 support JEI alone, EMI alone, or both; when both are present, the editor uses EMI and JEMI for JEI categories. Fabric 26.1.2 integrates with JEI only.
+Install the VJRM JAR for this branch's Minecraft version alongside the matching Fabric API and browser. Fabric 1.20.1/1.21.1 support JEI alone, EMI alone, or both; when both are present, the editor uses EMI and JEMI for JEI categories. Fabric 26.3 integrates with JEI only.
 
-For multiplayer, install the same Minecraft/loader edition of VJRM and Fabric API on the server to read active recipe JSON, list source templates, and export to world datapacks. The server does not need JEI/EMI. On 26.1.2, Fabric recipe synchronization handles changed vanilla recipes; third-party categories use their own synchronization and browser integration.
+For multiplayer, install the same Minecraft/loader edition of VJRM and Fabric API on the server to read active recipe JSON, list source templates, and export to world datapacks. The server does not need JEI/EMI. On 26.3, Fabric recipe synchronization handles changed vanilla recipes; third-party categories use their own synchronization and browser integration.
 
 ## Usage
 
 1. Press **F8** in a world. The editor scales and stays centered, with field selection, **JSON Fields**, and binding controls above the original recipe diagram.
 2. Select a recipe type and drag ingredients from the browser or player inventory. No items are consumed. Click a slot to edit its ID/tag/count; right-click removes optional inputs or shows a rejection reason at the cursor with a vanilla sound.
 3. Tooltips preserve ingredient names, IDs, and browser descriptions; appended binding paths use **gold** text. The player inventory label has no parenthetical suffix.
-4. JEI copy book buttons are hidden by default. Bind the copy-button toggle in Controls, or change the client configuration. EMI copy buttons are shown by default.
+4. JEI copy book buttons are hidden by default. Bind the copy-button toggle in Controls, or change the client configuration.
 5. **Values** edits existing time, energy, chance, and other numeric fields. **Edit JSON** supports highlighting, completion, indentation, undo/redo, formatting, validation, and copying the current draft without applying it.
 6. For missing automatic bindings, select a slot and use **JSON Fields**. Search existing JSON nodes or enter a JSON Pointer, choose item/fluid/raw JSON and input/output, then add the field. Select inner nodes for private structures. The actual serializer validates changes and failures roll back. Definitions are not included in exports.
 
-Fabric uses JSON configuration: `showJeiCopyButton` and `showEmiCopyButton` in `config/vjrm-client.json`; `exportPermissionLevel` in `config/vjrm-server.json`, default 2, range 0–4. Restart the game/server after editing files.
+Fabric uses JSON configuration: `showJeiCopyButton` in `config/vjrm-client.json`; `exportPermissionLevel` in `config/vjrm-server.json`, default 2, range 0–4. Restart the game/server after editing files.
 
 Fluid bridging follows Fabric Transfer units: one bucket is **81000 droplets**, rather than Forge mB. Drag replacement preserves the original JSON amount. Vanilla cooking output counts in 1.20.1/1.21.1 are fixed at one; unsupported changes are rejected. Other formats follow the relevant serializer.
 
@@ -44,8 +47,9 @@ Client exports are in `vjrm_exports/vjrm_generated/`; server exports are in the 
 | 1.20.1 | `data/<namespace>/recipes/<path>.json` | 15 |
 | 1.21.1 | `data/<namespace>/recipe/<path>.json` | 48 |
 | 26.1.2 | `data/<namespace>/recipe/<path>.json` | 101.1 |
+| 26.3 | `data/<namespace>/recipe/<path>.json` | 121.0 |
 
-Vanilla 26.1.2 ingredients use compact strings and `#tags`. Manual fields and slot bindings save automatically to `config/vjrm/field_profiles.json` in the
+Vanilla 26.3 ingredients use compact strings and `#tags`. Manual fields and slot bindings save automatically to `config/vjrm/field_profiles.json` in the
 client instance and restore across restarts, worlds, and servers. Fields match the recipe type;
 bindings also match the viewer, category, and ordered slot layout. Missing paths or incompatible
 layouts are skipped without erasing saved settings. **Reset Type** in **JSON Fields** clears the
@@ -54,18 +58,16 @@ these settings are not included in exports. Explicitly enable overwriting when r
 
 ## Build and Verification
 
-Use **Java 25 to run Gradle**, with the target Java 17/21/25 compiler toolchain installed. Each branch is an independent project; run from its root:
+Use **JDK 25** for Gradle and compilation. Each branch is an independent project; run from its root:
 
 ```powershell
 .\gradlew.bat build
 .\gradlew.bat verifyServer -PverifyRuntime -PwithoutJei
 .\gradlew.bat verifyClient -PverifyRuntime
-# Only for 1.20.1 and 1.21.1:
-.\gradlew.bat verifyClient -PverifyRuntime -Pviewer=emi
-.\gradlew.bat verifyClient -PverifyRuntime -Pviewer=both
+.\gradlew.bat verifyClient -PverifyRuntime -PverifyIcons
 ```
 
-Release JARs are in `build/libs/`. Verification uses isolated worlds under `run/`; run server checks before client checks. Fixtures and recipes belong to a separate test mod and are excluded from release JARs, as is third-party browser code. History is in [CHANGELOG.md](CHANGELOG.md). JEI 26.1 reference: [official source](https://github.com/mezz/JustEnoughItems/tree/26.1).
+Release JARs are in `build/libs/`. Verification uses isolated worlds under `run/`; run server checks before client checks. Fixtures and recipes belong to a separate test mod and are excluded from release JARs, as is third-party browser code. History is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Versions and branches
 
@@ -78,7 +80,9 @@ Each branch is an independent project. Install the JAR matching both Minecraft a
 | 1.20.1 | Fabric | [fabric-1.20.1](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/fabric-1.20.1) | 17 |
 | 1.21.1 | Fabric | [fabric-1.21.1](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/fabric-1.21.1) | 21 |
 | 26.1.2 | Fabric | [fabric-26.1.2](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/fabric-26.1.2) | 25 |
+| 26.3 | Fabric | [fabric-26.3](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/fabric-26.3) | 25 |
 | 26.1.2 | NeoForge | [neoforge-26.1.2](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/neoforge-26.1.2) | 25 |
+| 26.3 | NeoForge | [neoforge-26.3](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/neoforge-26.3) | 25 |
 
 Version **1.0.7** adds a crafting mode switch and keeps ingredients in their chosen slots. See [CHANGELOG.md](CHANGELOG.md) for history.
 
@@ -91,30 +95,33 @@ Version **1.0.7** adds a crafting mode switch and keeps ingredients in their cho
 
 完整历史见 [CHANGELOG.md](CHANGELOG.md)，平台限定的兼容功能见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
-当前分支适用于 **Minecraft 26.1.2 / Fabric**，模组版本为 **1.0.7**。
+当前分支适用于 **Minecraft 26.3 / Fabric**，模组版本为 **1.0.7**。
 
 ## 安装组合
+
+测试客户端使用 JEI 31.25.0.136 和 Mezz Config（`mezz_config`）0.7.1。如果启动器没有自动安装依赖，请手动安装对应加载器的 26.3 版本。
 
 | Minecraft | 游戏 Java | Fabric Loader | Fabric API | 配方浏览器 |
 | --- | --- | --- | --- | --- |
 | 1.20.1 | 17 | 0.19.5 | 0.92.12+1.20.1 | JEI 15.74.0.225 或 EMI 1.1.24+1.20.1 |
 | 1.21.1 | 21 | 0.19.5 | 0.116.6+1.21.1 | JEI 19.27.0.350 或 EMI 1.1.24+1.21.1 |
 | 26.1.2 | 25 | 0.19.5 | 0.155.3+26.1.2 | JEI 29.47.0.111 |
+| 26.3 | 25 | 0.20.1 | 0.170.0+26.3 | JEI 31.25.0.136 |
 
-将对应游戏版本、加载器的 VJRM JAR 放入 `mods/`，同时安装 Fabric API 和表中的浏览器。1.20.1、1.21.1 可以单独安装 JEI、单独安装 EMI 或共存；共存时编辑器使用 EMI，并可通过 JEMI 保留 JEI 类别的绘制。26.1.2 不接入 EMI。
+将对应游戏版本、加载器的 VJRM JAR 放入 `mods/`，同时安装 Fabric API 和表中的浏览器。1.20.1、1.21.1 可以单独安装 JEI、单独安装 EMI 或共存；共存时编辑器使用 EMI，并可通过 JEMI 保留 JEI 类别的绘制。26.3 不接入 EMI。
 
-客户端需要浏览器。多人服务器安装相同游戏版本、加载器的 VJRM 和 Fabric API，用于读取当前实际生效的配方 JSON、列出来源模板并向世界数据包导出；VJRM 的服务端功能无需 JEI/EMI。26.1.2 为原版配方启用 Fabric 的配方同步，浏览器可以收到服务器原版配方的改动；第三方类别继续使用其自身的同步和浏览器集成。
+客户端需要浏览器。多人服务器安装相同游戏版本、加载器的 VJRM 和 Fabric API，用于读取当前实际生效的配方 JSON、列出来源模板并向世界数据包导出；VJRM 的服务端功能无需 JEI/EMI。26.3 为原版配方启用 Fabric 的配方同步，浏览器可以收到服务器原版配方的改动；第三方类别继续使用其自身的同步和浏览器集成。
 
 ## 使用
 
 - 进入世界按 **F8**。编辑器随分辨率缩放并居中，字段选择、JSON 字段和绑定按钮位于原生配方图上方。
 - 从浏览器或玩家物品栏拖拽填入，操作不消耗物品。点击槽位可编辑 ID、标签和数量；右键不可移除时，在鼠标处显示原因并播放原版提示音。
 - 槽位提示保留名称、ID 和浏览器说明，追加的「已绑定到 字段路径」以 **金色** 显示。
-- JEI 的复制书本按钮默认隐藏，在控制设置中为「显示/隐藏 JEI/EMI 配方复制按钮」绑定按键并切换，或修改客户端配置。EMI 的复制按钮默认显示。
+- JEI 的复制书本按钮默认隐藏，在控制设置中为「显示/隐藏 JEI 配方复制按钮」绑定按键并切换，或修改客户端配置。
 - 「数值」编辑已有运行时间、能量等参数。「编辑 JSON」保留高亮、补全、缩进、撤销/重做、格式化、校验和复制到剪贴板。
 - 自动字段不足时，选择槽位后打开「JSON字段」，从当前 JSON 搜索节点，或填写 JSON Pointer，指定类型与输入/输出后添加。也可直接编辑原始 JSON。修改仍由实际 serializer 校验，失败回滚。
 
-Fabric 配置使用 JSON：`config/vjrm-client.json` 的 `showJeiCopyButton`、`showEmiCopyButton` 控制复制按钮；`config/vjrm-server.json` 的 `exportPermissionLevel` 默认 2，范围 0–4。配置作用于该游戏/服务器实例。修改文件后重启生效。
+Fabric 配置使用 JSON：`config/vjrm-client.json` 的 `showJeiCopyButton` 控制复制按钮；`config/vjrm-server.json` 的 `exportPermissionLevel` 默认 2，范围 0–4。配置作用于该游戏/服务器实例。修改文件后重启生效。
 
 流体桥接使用 Fabric transfer 单位，1 桶为 **81000 droplets**，不会把浏览器里的流体数量当成 Forge 的 mB。拖拽替换保留原 JSON 槽位的数量；第三方私有格式可选择内部节点或用原始 JSON 编辑。
 
@@ -129,27 +136,26 @@ Fabric 配置使用 JSON：`config/vjrm-client.json` 的 `showJeiCopyButton`、`
 | 1.20.1 | `data/<namespace>/recipes/<path>.json` | 15 |
 | 1.21.1 | `data/<namespace>/recipe/<path>.json` | 48 |
 | 26.1.2 | `data/<namespace>/recipe/<path>.json` | 101.1 |
+| 26.3 | `data/<namespace>/recipe/<path>.json` | 121.0 |
 
-26.1.2 模板和材料编辑使用新版的字符串及 `#标签` 格式。手动字段和槽位绑定会自动保存到客户端实例的 `config/vjrm/field_profiles.json`，重启后、跨存档和服务器均可复用。
-字段按配方类型恢复；槽位绑定还会核对 JEI／EMI、类别及槽位布局。当前配方缺少的路径或不匹配的布局会跳过，保留配置供其他配方使用。
+26.3 模板和材料编辑使用新版的字符串及 `#标签` 格式。手动字段和槽位绑定会自动保存到客户端实例的 `config/vjrm/field_profiles.json`，重启后、跨存档和服务器均可复用。
+字段按配方类型恢复；槽位绑定还会核对 JEI、类别及槽位布局。当前配方缺少的路径或不匹配的布局会跳过，保留配置供其他配方使用。
 在「JSON字段」中点击「重置此类型」可清除此类型保存的字段和绑定。移除或重置定义不会修改配方 JSON，也不会将这些配置写入导出配方。
 
 ## 开发与验证
 
-用 **Java 25 启动 Gradle**，并安装目标项目所需的 Java 17/21/25 工具链。在当前分支的工程根目录运行：
+使用 **JDK 25** 启动 Gradle 并编译。在当前分支的工程根目录运行：
 
 ```powershell
 .\gradlew.bat build
 .\gradlew.bat verifyServer -PverifyRuntime -PwithoutJei
 .\gradlew.bat verifyClient -PverifyRuntime
-# 仅适用于 1.20.1、1.21.1：
-.\gradlew.bat verifyClient -PverifyRuntime -Pviewer=emi
-.\gradlew.bat verifyClient -PverifyRuntime -Pviewer=both
+.\gradlew.bat verifyClient -PverifyRuntime -PverifyIcons
 ```
 
 验证使用工程 `run/` 下的独立世界；先运行服务端检查，再运行客户端。测试类与测试配方属于独立测试模组，发布 JAR 不包含这些内容和第三方浏览器代码。
 
-更新记录统一在 [CHANGELOG.md](CHANGELOG.md)。JEI 26.1 源码参考：[官方分支](https://github.com/mezz/JustEnoughItems/tree/26.1)。
+更新记录统一在 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 版本与分支
 
@@ -162,7 +168,9 @@ Fabric 配置使用 JSON：`config/vjrm-client.json` 的 `showJeiCopyButton`、`
 | 1.20.1 | Fabric | [fabric-1.20.1](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/fabric-1.20.1) | 17 |
 | 1.21.1 | Fabric | [fabric-1.21.1](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/fabric-1.21.1) | 21 |
 | 26.1.2 | Fabric | [fabric-26.1.2](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/fabric-26.1.2) | 25 |
+| 26.3 | Fabric | [fabric-26.3](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/fabric-26.3) | 25 |
 | 26.1.2 | NeoForge | [neoforge-26.1.2](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/neoforge-26.1.2) | 25 |
+| 26.3 | NeoForge | [neoforge-26.3](https://github.com/WaiBiBaBo995/Visual-JEI-Recipe-Maker/tree/neoforge-26.3) | 25 |
 
 各分支均为独立可构建工程，安装时匹配游戏版本与加载器。
 
@@ -170,7 +178,7 @@ Fabric 配置使用 JSON：`config/vjrm-client.json` 的 `showJeiCopyButton`、`
 
 Choose **Manage packs** in the editor to switch between **Current world** and **Local exports**. Click a pack to select it for rename, deletion or export; double-click its name to open recipe entries. Double-click a recipe entry to edit the saved JSON, retaining its ID and pack; disabled entries must be restored first. Changing the ID saves a new recipe and keeps the original. The manager no longer creates packs or sets the export target. Exporting from the editor creates a named pack when needed. Rename, move and restore use dedicated name dialogs that preserve input on validation errors; moving to a missing pack confirms its creation. Back and Esc return from entries/backups to the pack list, then to the editor. Enter the target name beside the editor's overwrite toggle. It initially contains `vjrm_generated`; an empty field shows a name hint and must be filled before export/disable. Prefix suggestions merge local and current-world packs with source labels; use the mouse, arrow keys, Tab to accept and Esc to dismiss. Existing `vjrm_generated` packs remain supported.
 
-JEI/EMI copies retain their original recipe IDs. The editor's **Disable recipe** button opens confirmation directly, showing the source recipe ID and entered target pack, without searching a manager catalog. Cancel or completion returns to the editor. Disable rules are written to that pack in the current world. Removing an override or disable entry restores the upstream recipe after `/reload`; upstream files stay intact and original JSON is not backed up. Cross-pack ID conflicts still require an explicit choice to replace the existing entry or move it into the target pack.
+JEI copies retain their original recipe IDs. The editor's **Disable recipe** button opens confirmation directly, showing the source recipe ID and entered target pack, without searching a manager catalog. Cancel or completion returns to the editor. Disable rules are written to that pack in the current world. Removing an override or disable entry restores the upstream recipe after `/reload`; upstream files stay intact and original JSON is not backed up. Cross-pack ID conflicts still require an explicit choice to replace the existing entry or move it into the target pack.
 
 World management is server-authoritative and uses `exportPermissionLevel` (OP2 by default). Players must run `/reload` themselves after changes. VJRM attempts to select its packs at higher priority and reports if this cannot be ensured; check `/datapack list` when prompted. Fabric resource conditions disable JSON recipes only when above the source pack. Recipes injected later by scripts or mod code are outside this feature; GTCEu KubeJS exports keep their existing workflow.
 
@@ -188,7 +196,7 @@ Local settings live in `config/vjrm-client.json`, with backups in `config/vjrm/b
 
 编辑器内点击「管理数据包」，在「当前世界」与「本地导出」之间切换。单击选中数据包可重命名、删除、导出；双击包名打开配方列表，编辑、移除或移动配方。双击配方条目可直接编辑保存的 JSON，保留原 ID 和包名；禁用条目需先恢复。修改 ID 导出会另存新配方并保留原条目。管理器不再提供新建包或设置导出目标；新包在编辑器导出时按填写的名称自动创建。重命名、移动和备份恢复均在独立弹窗中输入名称，校验失败保留输入；移动目标不存在时会提示确认创建。返回键与 Esc 从包内或备份页面返回包列表，再返回编辑器。编辑器覆盖开关右侧可填写目标包名，首次预填 `vjrm_generated`，清空后提示「数据包名称」并要求填写。输入时按前缀补全本地和当前世界已有包名，标注来源，支持鼠标、↑↓选择、Tab 接受和 Esc 收起。原有的 `vjrm_generated` 包继续可用。
 
-JEI/EMI 复制的配方保留原始 ID，点击编辑器的「禁用配方」会直接弹出确认页，显示原始配方 ID 与当前填写的目标包，不再进入管理器搜索。取消或完成后返回编辑器。禁用规则写入当前世界的目标包；移除覆盖／禁用条目并执行 `/reload` 后恢复上游配方，不修改上游文件，也不另备份原始 JSON。跨包同 ID 冲突仍需明确选择替换原包条目或移动到目标包。
+JEI 复制的配方保留原始 ID，点击编辑器的「禁用配方」会直接弹出确认页，显示原始配方 ID 与当前填写的目标包，不再进入管理器搜索。取消或完成后返回编辑器。禁用规则写入当前世界的目标包；移除覆盖／禁用条目并执行 `/reload` 后恢复上游配方，不修改上游文件，也不另备份原始 JSON。跨包同 ID 冲突仍需明确选择替换原包条目或移动到目标包。
 
 世界管理沿用 `exportPermissionLevel`（默认 OP2），所有文件操作由服务器校验。保存后仍需玩家自行执行 `/reload`。VJRM 会尝试将管理包选入较高优先级；如界面提示优先级未能保证，请检查 `/datapack list`。禁用通过 Fabric 的同 ID 条件覆盖生效，要求高于配方来源包；不处理脚本或模组代码在运行时注入的配方。GTCEu KubeJS 脚本继续走原有入口。
 

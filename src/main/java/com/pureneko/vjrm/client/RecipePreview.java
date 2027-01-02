@@ -49,7 +49,7 @@ public final class RecipePreview {
         default boolean mouseReleased(double x,double y,int button) { return false; }
         default boolean mouseDragged(double x,double y,int button,double dx,double dy) { return false; }
         default boolean mouseScrolled(double x,double y,double horizontal,double vertical) { return false; }
-        default boolean keyPressed(int key,int scan,int modifiers) { return false; }
+        default boolean keyPressed(int key,int keycode,int modifiers) { return false; }
         default boolean charTyped(char character,int modifiers) { return false; }
     }
     public interface Provider extends Hooks {
