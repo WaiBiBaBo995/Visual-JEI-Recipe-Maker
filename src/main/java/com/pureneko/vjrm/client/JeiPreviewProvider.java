@@ -2,6 +2,7 @@ package com.pureneko.vjrm.client;
 
 import com.pureneko.vjrm.recipe.*;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
+import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.recipe.category.IRecipeCategory;
@@ -23,12 +24,30 @@ final class JeiPreviewProvider implements RecipePreview.Provider {
         // Icons show a full sample; recipe amounts and components remain untouched.
         var renderer=runtime.get().getIngredientManager().getIngredientRenderer(value);
         g.pose().pushPose();
-        try{g.pose().translate(x,y,0);float scale=16f/Math.max(16,Math.max(renderer.getWidth(),renderer.getHeight()));g.pose().scale(scale,scale,1);renderer.render(g.nativeGraphics,value,0,0);}
+        try{g.pose().translate(x,y,0);float scale=16f/Math.max(16,Math.max(renderer.getWidth(),renderer.getHeight()));g.pose().scale(scale,scale,1);renderer.render(g.nativeGraphics,value);}
         finally{g.pose().popPose();}
         return true;
     }
+    // JEI 31 uses the first visible crafting station for categories without an explicit icon.
+    private final Map<IRecipeCategory<?>, Optional<IDrawable>> stationIcons = new IdentityHashMap<>();
+
+    void clearStationIcons() {
+        stationIcons.clear();
+    }
+
+    private Optional<IDrawable> stationIcon(IRecipeCategory<?> category) {
+        var jei = runtime.get();
+        if (jei == null) return Optional.empty();
+        try (var stations = jei.getRecipeManager().createCraftingStationLookup(category.getRecipeType()).get()) {
+            return stations.findFirst().map(jei.getJeiHelpers().getGuiHelper()::createDrawableIngredient);
+        }
+    }
+
     @Override public boolean drawCategoryIcon(LegacyGraphics g,RecipePreview.Category category,int x,int y){
-        var icon=((IRecipeCategory<?>)category.nativeCategory()).getIcon();if(icon==null)return false;
+        var nativeCategory = (IRecipeCategory<?>) category.nativeCategory();
+        var icon = nativeCategory.getIcon();
+        if (icon == null) icon = stationIcons.computeIfAbsent(nativeCategory, this::stationIcon).orElse(null);
+        if (icon == null) return false;
         g.pose().pushPose();
         try{g.pose().translate(x,y,0);float scale=16f/Math.max(16,Math.max(icon.getWidth(),icon.getHeight()));g.pose().scale(scale,scale,1);icon.draw(g.nativeGraphics,0,0);}
         finally{g.pose().popPose();}

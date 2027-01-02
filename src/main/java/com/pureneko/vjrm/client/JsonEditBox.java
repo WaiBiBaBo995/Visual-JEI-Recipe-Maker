@@ -1,5 +1,7 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.util.Util;
 import net.minecraft.client.gui.*;
 import net.minecraft.client.gui.components.*;
@@ -8,7 +10,6 @@ import net.minecraft.client.gui.screens.Screen;
 
 import net.minecraft.network.chat.*;
 import net.minecraft.util.StringUtil;
-import org.lwjgl.glfw.GLFW;
 import java.util.*;
 import java.util.function.Consumer;
 
@@ -24,14 +25,14 @@ final class JsonEditBox extends LegacyScrollWidget {
         return visual;
     }
     private boolean navigate(int key){
-        if((key==GLFW.GLFW_KEY_HOME||key==GLFW.GLFW_KEY_END)&&VjrmScreen.hasControlDown())return false;
+        if((key==InputConstants.KEY_HOME||key==InputConstants.KEY_END)&&VjrmScreen.hasControlDown())return false;
         var layout=visual();int row=layout.row(text.cursor()),target;
         switch(key){
-            case GLFW.GLFW_KEY_HOME -> target=layout.lines.get(row).start();
-            case GLFW.GLFW_KEY_END -> target=layout.lines.get(row).end();
-            case GLFW.GLFW_KEY_UP,GLFW.GLFW_KEY_DOWN,GLFW.GLFW_KEY_PAGE_UP,GLFW.GLFW_KEY_PAGE_DOWN -> {
-                int amount=(key==GLFW.GLFW_KEY_PAGE_UP||key==GLFW.GLFW_KEY_PAGE_DOWN)?Math.max(1,(height-totalInnerPadding())/18):1;
-                int next=row+((key==GLFW.GLFW_KEY_UP||key==GLFW.GLFW_KEY_PAGE_UP)?-amount:amount);
+            case InputConstants.KEY_HOME -> target=layout.lines.get(row).start();
+            case InputConstants.KEY_END -> target=layout.lines.get(row).end();
+            case InputConstants.KEY_UP,InputConstants.KEY_DOWN,InputConstants.KEY_PAGEUP,InputConstants.KEY_PAGEDOWN -> {
+                int amount=(key==InputConstants.KEY_PAGEUP||key==InputConstants.KEY_PAGEDOWN)?Math.max(1,(height-totalInnerPadding())/18):1;
+                int next=row+((key==InputConstants.KEY_UP||key==InputConstants.KEY_PAGEUP)?-amount:amount);
                 target=layout.hit(next,layout.x(layout.lines.get(row).start(),text.cursor()));
             }
             default -> {return false;}
@@ -53,6 +54,10 @@ final class JsonEditBox extends LegacyScrollWidget {
         text.setCursorListener(this::scrollToCursor);
         text.setValueListener(v->{ingredientIcons=List.of();visual=null;tokens=JsonSyntax.tokens(v);brackets=JsonSyntax.brackets(v,tokens);});
     }
+    @Override public void setFocused(boolean focused) {
+        super.setFocused(focused);
+        net.minecraft.client.Minecraft.getInstance().onTextInputFocusChange(this, focused);
+    }
     void setValueListener(Consumer<String> listener){text.setValueListener(v->{ingredientIcons=List.of();visual=null;tokens=JsonSyntax.tokens(v);brackets=JsonSyntax.brackets(v,tokens);listener.accept(v);});}
     void setValue(String value){text.setValue(value);}
     String getValue(){return text.value();}
@@ -66,14 +71,14 @@ final class JsonEditBox extends LegacyScrollWidget {
     private void restore(Deque<Snapshot> from,Deque<Snapshot> to){
         if(from.isEmpty())return;to.push(snapshot());var state=from.pop();text.setSelecting(false);text.setValue(state.value);text.seekCursor(Whence.ABSOLUTE,state.cursor);
     }
-    @Override public boolean keyPressed(int key,int scan,int modifiers){
+    @Override public boolean keyPressed(int key,int keycode,int modifiers){
         VjrmScreen.inputModifiers=modifiers;
         if(!isFocused())return false;
         if(navigate(key))return true;
-        if(VjrmScreen.hasControlDown()&&key==GLFW.GLFW_KEY_Z){if(VjrmScreen.hasShiftDown())restore(redo,undo);else restore(undo,redo);return true;}
-        if(VjrmScreen.hasControlDown()&&key==GLFW.GLFW_KEY_Y){restore(redo,undo);return true;}
-        if(key==GLFW.GLFW_KEY_TAB){edit(()->text.insertText("  "));return true;}
-        if(key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER){
+        if(VjrmScreen.hasControlDown()&&keycode==InputConstants.KEYCODE_Z){if(VjrmScreen.hasShiftDown())restore(redo,undo);else restore(undo,redo);return true;}
+        if(VjrmScreen.hasControlDown()&&keycode==InputConstants.KEYCODE_Y){restore(redo,undo);return true;}
+        if(key==InputConstants.KEY_TAB){edit(()->text.insertText("  "));return true;}
+        if(key==InputConstants.KEY_RETURN||key==InputConstants.KEY_NUMPADENTER){
             edit(()->{
                 String value=text.value();int cursor=text.cursor(),start=value.lastIndexOf('\n',Math.max(0,cursor-1))+1,end=start;
                 while(end<cursor&&value.charAt(end)==' ')end++;
@@ -83,11 +88,11 @@ final class JsonEditBox extends LegacyScrollWidget {
                 text.insertText(insertion+(pair?"\n"+indent:""));if(pair)text.seekCursor(Whence.RELATIVE,-indent.length()-1);
             });return true;
         }
-        if(key==GLFW.GLFW_KEY_BACKSPACE&&!text.hasSelection()&&text.cursor()>0&&text.cursor()<text.value().length()){
+        if(key==InputConstants.KEY_BACKSPACE&&!text.hasSelection()&&text.cursor()>0&&text.cursor()<text.value().length()){
             String pair=text.value().substring(text.cursor()-1,text.cursor()+1);
             if(Set.of("{}","[]","\"\"").contains(pair)){edit(()->{text.deleteText(1);text.deleteText(-1);});return true;}
         }
-        final boolean[] handled={false};edit(()->handled[0]=text.keyPressed(new net.minecraft.client.input.KeyEvent(key,scan,modifiers)));return handled[0];
+        final boolean[] handled={false};edit(()->handled[0]=text.keyPressed(new net.minecraft.client.input.KeyEvent(key,keycode,modifiers)));return handled[0];
     }
     @Override public boolean charTyped(net.minecraft.client.input.CharacterEvent event){
         if(event.codepoint()<=Character.MAX_VALUE)return super.charTyped(event);
@@ -109,11 +114,11 @@ final class JsonEditBox extends LegacyScrollWidget {
     }
     private void seek(double x,double y){text.seekCursor(Whence.ABSOLUTE,visual().hit((int)((y-getY()-innerPadding()+scrollAmount())/18),x-getX()-innerPadding()-GUTTER));}
     @Override public boolean mouseClicked(double x,double y,int button){
-        if(withinContentAreaPoint(x,y)&&button==0){text.setSelecting(VjrmScreen.hasShiftDown());seek(x,y);return true;}return super.mouseClicked(x,y,button);
+        if(withinContentAreaPoint(x,y)&&button==InputConstants.MOUSE_BUTTON_LEFT){text.setSelecting(VjrmScreen.hasShiftDown());seek(x,y);return true;}return super.mouseClicked(x,y,button);
     }
     @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
         if(super.mouseDragged(x,y,button,dx,dy))return true;
-        if(withinContentAreaPoint(x,y)&&button==0){text.setSelecting(true);seek(x,y);text.setSelecting(VjrmScreen.hasShiftDown());return true;}return false;
+        if(withinContentAreaPoint(x,y)&&button==InputConstants.MOUSE_BUTTON_LEFT){text.setSelecting(true);seek(x,y);text.setSelecting(VjrmScreen.hasShiftDown());return true;}return false;
     }
     private void scrollToCursor(){
         int y=visual().row(text.cursor())*18,display=height-totalInnerPadding();
@@ -124,7 +129,7 @@ final class JsonEditBox extends LegacyScrollWidget {
     @Override public void updateWidgetNarration(NarrationElementOutput out){out.add(NarratedElementType.TITLE,Component.translatable("gui.narrate.editBox",getMessage(),text.value()));}
     @Override protected void renderContents(LegacyGraphics g,int mx,int my,float delta){
         String value=text.value();var layout=visual();int x=getX()+innerPadding()+GUTTER,y=getY()+innerPadding()+4,logical=1,previous=0;
-        // Keep ingredient pipelines and text in explicit strata on the extracted 26.1 GUI.
+        // Keep ingredient pipelines and text in explicit strata on the extracted 26.3 GUI.
         g.nativeGraphics.nextStratum();int iconY=y;
         for(var line:layout.lines){
             if(withinContentAreaTopBottom(iconY-4,iconY+14))for(var icon:ingredientIcons)if(icon.end()>line.start()&&icon.end()<=line.end())RecipePreview.drawIngredientIcon(g,icon.ingredient(),x+layout.x(line.start(),icon.end())-17,iconY-4);

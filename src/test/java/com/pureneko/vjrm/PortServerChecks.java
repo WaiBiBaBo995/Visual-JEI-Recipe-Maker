@@ -12,7 +12,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import java.nio.file.*;
 import java.util.*;
 
-/** Opt-in checks against live 26.1.2 registries and the complete vanilla recipe set. */
+/** Opt-in checks against live 26.3 registries and the complete vanilla recipe set. */
 @EventBusSubscriber(modid="vjrm")
 public final class PortServerChecks {
     public static void check(boolean value,String reason){if(!value)throw new AssertionError(reason);}
@@ -36,7 +36,7 @@ public final class PortServerChecks {
                 var stack=decoded.display().getFirst().result().resolveForFirstStack(SlotDisplayContext.fromLevel(server.overworld()));
                 check(stack.is(Items.DIAMOND)&&stack.getCount()==3,"Incorrect output: "+type);
                 RecipeDocument.copy(decoded,registries).decode(registries);
-                System.out.println("PASS 26.1.2 template "+type);
+                System.out.println("PASS 26.3 template "+type);
             }
             var shaped=RecipeDocument.template("crafting_shaped");
             check(shaped.fields().size()==10,"Compact shaped ingredients not detected");
@@ -75,17 +75,19 @@ public final class PortServerChecks {
             if(Files.exists(pack.resolve("data/vjrm/recipe/port_export.json"))){
                 var reloaded=RecipeSource.read(server,Identifier.parse("vjrm:port_export"));
                 check(reloaded.json().get("cookingtime").getAsInt()==321,"Exported datapack was not loaded after restart");
-                System.out.println("PASS exported 101.1 datapack loaded by real RecipeManager");
+                System.out.println("PASS exported 121.0 datapack loaded by real RecipeManager");
             }
             DatapackExporter.writePackMeta(pack);
             Path file=DatapackExporter.export(pack,"vjrm","port_export",numbers.json(),true);
             new RecipeDocument(JsonParser.parseString(Files.readString(file)).getAsJsonObject()).decode(registries);
             var meta=JsonParser.parseString(Files.readString(pack.resolve("pack.mcmeta"))).getAsJsonObject().getAsJsonObject("pack");
-            check(meta.getAsJsonArray("min_format").get(0).getAsInt()==101,"Wrong datapack version");
+            for(String key : List.of("min_format", "max_format")) {
+                check(JsonParser.parseString("[121,0]").equals(meta.get(key)), "Wrong datapack " + key + ": " + meta);
+            }
             try{DatapackExporter.export(pack,"vjrm","../../../../escape",numbers.json(),false);throw new AssertionError("Path traversal accepted");}catch(java.io.IOException expected){}
             var catalog=RecipeSource.catalog(server);check(catalog.stream().allMatch(s->Identifier.tryParse(s.id())!=null),"Catalog has ResourceKey text instead of ID");
-            Files.writeString(output.resolve("result.txt"),"PASS: 8 templates; compact items/tags/alternatives; edit, add, remove; numeric rollback; "+total+" source recipes ("+withInputs+" with inputs); export/redecode and pack format 101.1; catalog; traversal rejection\n");
-            System.out.println("PASS VJRM 26.1.2 SERVER CHECKS: "+total+" recipes");
+            Files.writeString(output.resolve("result.txt"),"PASS: 8 templates; compact items/tags/alternatives; edit, add, remove; numeric rollback; "+total+" source recipes ("+withInputs+" with inputs); export/redecode and pack format 121.0; catalog; traversal rejection\n");
+            System.out.println("PASS VJRM 26.3 SERVER CHECKS: "+total+" recipes");
         }catch(Throwable ex){
             ex.printStackTrace();Files.writeString(output.resolve("result.txt"),"FAIL: "+ex);
         }finally{server.halt(false);}

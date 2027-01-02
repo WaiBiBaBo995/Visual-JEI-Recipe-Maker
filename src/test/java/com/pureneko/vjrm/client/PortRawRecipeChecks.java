@@ -39,8 +39,8 @@ public final class PortRawRecipeChecks implements IModPlugin {
         public mezz.jei.api.gui.drawable.IDrawable getIcon(){return null;}
         public int getWidth(){return 160;}public int getHeight(){return 55;}
         public void setRecipe(IRecipeLayoutBuilder builder,Recipe<?> recipe,IFocusGroup focus){
-            builder.addSlot(RecipeIngredientRole.INPUT,12,24).addItemStack(new ItemStack(Items.STONE));
-            builder.addSlot(RecipeIngredientRole.OUTPUT,125,24).addItemStack(new ItemStack(Items.DIAMOND));
+            builder.addSlot(RecipeIngredientRole.INPUT,12,24).add(new ItemStack(Items.STONE));
+            builder.addSlot(RecipeIngredientRole.OUTPUT,125,24).add(new ItemStack(Items.DIAMOND));
         }
         public void draw(Recipe<?> recipe,mezz.jei.api.gui.ingredient.IRecipeSlotsView slots,GuiGraphicsExtractor g,double x,double y){
             g.fill(0,0,160,55,0xFF334B55);g.text(Minecraft.getInstance().font,"Raw recipe",5,6,0xFFFFFFFF,false);

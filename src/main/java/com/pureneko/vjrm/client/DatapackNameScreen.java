@@ -1,5 +1,7 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.google.gson.*;
 import com.pureneko.vjrm.export.ManagedDatapacks;
 import com.pureneko.vjrm.client.LegacyGraphics;
@@ -8,7 +10,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import java.util.*;
 import java.util.function.Consumer;
-import org.lwjgl.glfw.GLFW;
 
 /** Owns its request so failed validation keeps the same input and dialog open. */
 final class DatapackNameScreen extends VjrmScreen {
@@ -63,12 +64,12 @@ final class DatapackNameScreen extends VjrmScreen {
                 else error=DatapackManagementClient.error(response.detail());
                 return;
             }
-            minecraft.setScreen(parent);success.accept(name);
+            minecraft.gui.setScreen(parent);success.accept(name);
         });
     }
-    @Override public boolean keyPressed(int key,int scan,int modifiers){
-        if((key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER)&&confirm.active){submit();return true;}
-        return super.keyPressed(key,scan,modifiers);
+    @Override public boolean keyPressed(int key,int keycode,int modifiers){
+        if((key==InputConstants.KEY_RETURN||key==InputConstants.KEY_NUMPADENTER)&&confirm.active){submit();return true;}
+        return super.keyPressed(key,keycode,modifiers);
     }
     @Override public void render(LegacyGraphics g,int x,int y,float delta){
         super.render(g,x,y,delta);g.drawCenteredString(font,title,width/2,top+5,0xFFFFFFFF);
@@ -77,5 +78,5 @@ final class DatapackNameScreen extends VjrmScreen {
         g.drawWordWrap(font,error.getString().isEmpty()?hint:error,left,top+55,boxWidth,error.getString().isEmpty()?0xFFBBBBBB:0xFFFFAA88);
     }
     @Override public boolean isPauseScreen(){return false;}
-    @Override public void onClose(){if(!busy)minecraft.setScreen(parent);}
+    @Override public void onClose(){if(!busy)minecraft.gui.setScreen(parent);}
 }

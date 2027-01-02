@@ -24,7 +24,7 @@ final class DatapackManagementChecks {
         DatapackOperations.execute(packs,"disable","beta","",id.toString(),"",true,"");
         var disabled=packs.get("beta",id);
         if(!disabled.equals(JsonParser.parseString("{\"neoforge:conditions\":[{\"type\":\"neoforge:never\"}]}"))
-                ||ICondition.getConditionally(Recipe.CODEC,JsonOps.INSTANCE,disabled).isPresent())throw new AssertionError("Invalid NeoForge disable condition: "+disabled);
+                ||ICondition.getConditionally(Recipe.DIRECT_CODEC,JsonOps.INSTANCE,disabled).isPresent())throw new AssertionError("Invalid NeoForge disable condition: "+disabled);
         if(!packs.entries("beta").getFirst().kind().equals("disabled"))throw new AssertionError("Disable condition was not written");
         try(var archive=new java.util.zip.ZipFile(packs.zip("beta").toFile())){
             var entry=archive.getEntry("data/vjrm_check/recipe/sample/recipe.json");

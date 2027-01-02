@@ -1,5 +1,7 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.pureneko.vjrm.recipe.*;
 import com.pureneko.vjrm.network.RecipeNetwork;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
@@ -47,7 +49,7 @@ public final class PortClientChecks {
         var mc=Minecraft.getInstance();
         try{
             if(System.currentTimeMillis()-started>240000)throw new AssertionError("Client checks timed out at "+stage);
-            if(mc.level==null||mc.player==null||mc.getOverlay()!=null||VjrmJeiPlugin.runtime()==null)return;
+            if(mc.level==null||mc.player==null||mc.gui.overlay()!=null||VjrmJeiPlugin.runtime()==null)return;
             if(stage==0){
                 // Keep hostile mobs from interrupting the UI flow in the verification world.
                 var server=mc.getSingleplayerServer();
@@ -55,12 +57,12 @@ public final class PortClientChecks {
                 stage=1;RecipeSources.request(SOURCE,doc->{
                     try{
                         check(doc.json().get("source_marker").getAsInt()==37,"Network lost original JSON");
-                        editor=new RecipeEditorScreen(doc,null,"vjrm:client_export",null);mc.setScreen(editor);stage=2;frames=0;
+                        editor=new RecipeEditorScreen(doc,null,"vjrm:client_export",null);mc.gui.setScreen(editor);stage=2;frames=0;
                     }catch(Throwable ex){fail(ex);}
                 },e->fail(new AssertionError(e)));
             }else if(stage==2&&++frames>15){
-                if(!VjrmJeiPlugin.runtime().getIngredientListOverlay().isListDisplayed()&&frames<180)return;
-                check(VjrmJeiPlugin.runtime().getIngredientListOverlay().isListDisplayed(),"JEI sidebar missing; size="+mc.getWindow().getGuiScaledWidth()+"x"+mc.getWindow().getGuiScaledHeight());
+                if(!VjrmJeiPlugin.runtime().getGuiRuntime().getIngredientListOverlay().isListDisplayed()&&frames<180)return;
+                check(VjrmJeiPlugin.runtime().getGuiRuntime().getIngredientListOverlay().isListDisplayed(),"JEI sidebar missing; size="+mc.getWindow().getGuiScaledWidth()+"x"+mc.getWindow().getGuiScaledHeight());
                 check(field(editor,"layout")!=null,"No native JEI preview");
                 var source=sourceLayout();
                 var factories=VjrmJeiPlugin.runtime().getRecipeManager().getRecipeButtonControllerFactories();
@@ -85,10 +87,10 @@ public final class PortClientChecks {
                         var rect=(Rect2i)method.invoke(editor,0);float scale=(float)field(editor,"uiScale");
                         double x=(rect.getX()+9)*scale,y=(rect.getY()+9)*scale;
                         var doc=(RecipeDocument)field(editor,"document");var before=doc.json();
-                        var click=new MouseButtonEvent(x,y,new MouseButtonInfo(0,0));
+                        var click=new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));
                         editor.mouseClicked(click,false);editor.mouseReleased(click);check(doc.json().equals(before),"Click mutated recipe");
                         var target=editor.dropTargets(new ItemStack(Items.EMERALD)).stream().filter(t->t.field().label().equals("key/A")).findFirst().orElseThrow().area();
-                        double tx=target.getX()+4,ty=target.getY()+4;var drop=new MouseButtonEvent(tx,ty,new MouseButtonInfo(0,0));
+                        double tx=target.getX()+4,ty=target.getY()+4;var drop=new MouseButtonEvent(tx,ty,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));
                         editor.mouseClicked(click,false);editor.mouseDragged(drop,tx-x,ty-y);editor.mouseReleased(drop);
                         check(doc.json().getAsJsonObject("key").get("A").getAsString().equals("minecraft:emerald"),"Typed drag failed");
                         check(inventory.getItem(0).getCount()==17,"Inventory consumed");
@@ -102,7 +104,7 @@ public final class PortClientChecks {
                     catch(Throwable ex){fail(ex);}
                 },e->fail(new AssertionError(e)));
             }else if(stage==7){
-                mc.setScreen(new NumericFieldsScreen(editor,RecipeDocument.template("smelting"),()->{}));stage=8;frames=0;
+                mc.gui.setScreen(new NumericFieldsScreen(editor,RecipeDocument.template("smelting"),()->{}));stage=8;frames=0;
             }else if(stage==9){ManualFieldChecks.preview();stage=10;frames=0;}
             else if(stage==11){
                 check(PortRawRecipeChecks.raw!=null,"NeoForge raw recipe sync missing");
@@ -112,20 +114,20 @@ public final class PortClientChecks {
                     public List<Identifier> getSourceRecipeIds(net.minecraft.world.item.crafting.Recipe<?> recipe){return List.of(Identifier.parse("minecraft:oak_planks"));}
                 };
                 check(Identifier.parse("minecraft:oak_planks").equals(VjrmJeiPlugin.sourceId(alternate,PortRawRecipeChecks.raw)),"JEI source IDs were not preferred over display identity");
-                mc.setScreen(editor);
+                mc.gui.setScreen(editor);
                 var rawLayout=VjrmJeiPlugin.sourceLayout(PortRawRecipeChecks.CATEGORY,PortRawRecipeChecks.raw).orElseThrow();
                 var controller=VjrmJeiPlugin.runtime().getRecipeManager().getRecipeButtonControllerFactories().stream().filter(f->f.getClass().getName().startsWith(VjrmJeiPlugin.class.getName()+"$")).map(f->f.createButtonController(rawLayout)).filter(Objects::nonNull).findFirst().orElseThrow();
                 var input=(mezz.jei.api.gui.inputs.IJeiUserInput)java.lang.reflect.Proxy.newProxyInstance(mezz.jei.api.gui.inputs.IJeiUserInput.class.getClassLoader(),new Class[]{mezz.jei.api.gui.inputs.IJeiUserInput.class},(proxy,method,args)->method.getReturnType()==boolean.class?false:method.getReturnType()==int.class?0:null);
                 check(controller.onPress(input),"Raw recipe copy button did not handle press");stage=13;frames=0;
-            }else if(stage==13 && mc.screen instanceof RecipeEditorScreen copied && copied!=editor){
+            }else if(stage==13 && mc.gui.screen() instanceof RecipeEditorScreen copied && copied!=editor){
                 var doc=(RecipeDocument)field(copied,"document");
                 check(doc.json().get("source_marker").getAsInt()==37,"Actual copy button lost original JSON");
                 check(field(copied,"layout")!=null,"Copied raw recipe has no native UI");
                 System.out.println("PASS actual raw recipe copy button and JEI source ID priority");
                 hoverOutput(copied);stage=14;frames=0;
-            }else if(stage==14 && mc.screen instanceof RecipeEditorScreen copied){hoverOutput(copied);
+            }else if(stage==14 && mc.gui.screen() instanceof RecipeEditorScreen copied){hoverOutput(copied);
             }else if(stage==15){
-                mc.setScreen(editor);stage=12;frames=0;
+                mc.gui.setScreen(editor);stage=12;frames=0;
                 net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new RecipeNetwork.ExportRequest(EXPORT_ID,((RecipeDocument)field(editor,"document")).json().toString(),true));
             }else if(stage==12&&++frames>30){
                 var server=mc.getSingleplayerServer();check(server!=null,"No integrated server");
@@ -135,7 +137,7 @@ public final class PortClientChecks {
                 if(!DatapackUiChecks.frame(OUTPUT))return;
                 Files.createDirectories(OUTPUT);Files.writeString(OUTPUT.resolve("result.txt"),"PASS: source request/catalog/export network; JEI native UI, sidebar, source ID API priority, raw recipe ID fallback and actual copy button; 2 sizes centered; typed drag without inventory consumption; numeric apply/rollback; tooltips; JSON completion, indentation, format, copy; manual field picker and binding; render screenshots\n");
                 Files.copy(OUTPUT.resolve("result.txt"),OUTPUT.resolve("result-jei.txt"),StandardCopyOption.REPLACE_EXISTING);
-                System.out.println("PASS VJRM neoforge-26.1.2 CLIENT CHECKS");done=true;mc.stop();
+                System.out.println("PASS VJRM neoforge-26.3 CLIENT CHECKS");done=true;mc.stop();
             }
         }catch(Throwable ex){fail(ex);}
     }
@@ -144,7 +146,7 @@ public final class PortClientChecks {
         String name=switch(stage){case 3->"vanilla-editor.png";case 6->"json-editor.png";case 8->"numeric-editor.png";case 10->"manual-fields.png";case 14->"raw-recipe-copied.png";default->null;};
         if(name==null||++frames<12)return;
         capturing=true;
-        Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget(),image->{
+        Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(),image->{
             try(image){Files.createDirectories(OUTPUT);image.writeToFile(OUTPUT.resolve(name));stage++;frames=0;capturing=false;}
             catch(Throwable ex){fail(ex);}
         });

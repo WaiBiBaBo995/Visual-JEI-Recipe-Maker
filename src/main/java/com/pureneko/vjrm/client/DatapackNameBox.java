@@ -1,11 +1,12 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.gui.Font;
 import com.pureneko.vjrm.client.LegacyGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import java.util.*;
-import org.lwjgl.glfw.GLFW;
 
 /** A prefix list rendered above the editor field, using its scaled UI coordinates. */
 final class DatapackNameBox extends EditBox {
@@ -34,21 +35,21 @@ final class DatapackNameBox extends EditBox {
     private void accept(){String name=matches.get(selected);setValue(name);moveCursorToEnd(false);dismiss();}
     boolean popupKey(int key){
         if(!visible||!isFocused())return false;
-        if(key==GLFW.GLFW_KEY_ESCAPE&&showing()){dismiss();return true;}
-        if(key==GLFW.GLFW_KEY_DOWN||key==GLFW.GLFW_KEY_UP){
+        if(key==InputConstants.KEY_ESCAPE&&showing()){dismiss();return true;}
+        if(key==InputConstants.KEY_DOWN||key==InputConstants.KEY_UP){
             if(matches.isEmpty())return false;
-            if(!open){open=true;requested=true;selected=key==GLFW.GLFW_KEY_DOWN?0:matches.size()-1;}
-            else selected=Math.floorMod(selected+(key==GLFW.GLFW_KEY_DOWN?1:-1),matches.size());
+            if(!open){open=true;requested=true;selected=key==InputConstants.KEY_DOWN?0:matches.size()-1;}
+            else selected=Math.floorMod(selected+(key==InputConstants.KEY_DOWN?1:-1),matches.size());
             start=Math.max(0,Math.min(start,selected));if(selected>=start+MAX_ROWS)start=selected-MAX_ROWS+1;tail();return true;
         }
-        if((key==GLFW.GLFW_KEY_TAB||key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER)&&showing()){accept();return true;}
+        if((key==InputConstants.KEY_TAB||key==InputConstants.KEY_RETURN||key==InputConstants.KEY_NUMPADENTER)&&showing()){accept();return true;}
         return false;
     }
     boolean popupClick(double x,double y,int button){
         if(!showing())return false;
         int count=Math.min(MAX_ROWS,matches.size());
         if(x>=popupX&&x<popupX+popupWidth&&y>=popupY&&y<popupY+count*ROW){
-            if(button==0){selected=start+(int)(y-popupY)/ROW;accept();}return true;
+            if(button==InputConstants.MOUSE_BUTTON_LEFT){selected=start+(int)(y-popupY)/ROW;accept();}return true;
         }
         dismiss();return false;
     }
@@ -58,7 +59,7 @@ final class DatapackNameBox extends EditBox {
         selected=Math.max(start,Math.min(selected,start+MAX_ROWS-1));tail();return true;
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick){
-        int button=event.button();boolean hit=super.mouseClicked(event,doubleClick);if(hit&&button==0){requested=true;open=!matches.isEmpty();tail();}return hit;
+        int button=event.button();boolean hit=super.mouseClicked(event,doubleClick);if(hit&&button==InputConstants.MOUSE_BUTTON_LEFT){requested=true;open=!matches.isEmpty();tail();}return hit;
     }
     void renderPopup(LegacyGraphics g,int mouseX,int mouseY,int minX,int maxX){
         if(!isFocused()){dismiss();return;}if(!showing())return;tail();

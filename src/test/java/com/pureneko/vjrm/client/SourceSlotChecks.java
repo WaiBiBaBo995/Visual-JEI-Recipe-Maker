@@ -1,5 +1,7 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.pureneko.vjrm.recipe.RecipeDocument;
@@ -24,13 +26,13 @@ final class SourceSlotChecks {
                 .filter(b->b.getMessage().equals(Component.translatable(key))).findFirst().orElseThrow();
     }
     private static void apply(RecipeEditorScreen editor,JsonObject json)throws Exception{
-        button(editor,"vjrm.json").onPress(new net.minecraft.client.input.KeyEvent(257,0,0));
-        var draft=(JsonDraftScreen)Minecraft.getInstance().screen;
+        button(editor,"vjrm.json").onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN,InputConstants.KEYCODE_RETURN,0));
+        var draft=(JsonDraftScreen)Minecraft.getInstance().gui.screen();
         ((JsonEditBox)field(draft,"box")).setValue(json.toString());
-        button(draft,"vjrm.json.format").onPress(new net.minecraft.client.input.KeyEvent(257,0,0));
+        button(draft,"vjrm.json.format").onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN,InputConstants.KEYCODE_RETURN,0));
         var apply=button(draft,"vjrm.apply");
-        check(apply.active,"Valid machine JSON was rejected");apply.onPress(new net.minecraft.client.input.KeyEvent(257,0,0));
-        check(Minecraft.getInstance().screen==editor,"JSON edit did not return to the machine editor");
+        check(apply.active,"Valid machine JSON was rejected");apply.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN,InputConstants.KEYCODE_RETURN,0));
+        check(Minecraft.getInstance().gui.screen()==editor,"JSON edit did not return to the machine editor");
     }
     private static List<RecipePreview.Slot> slots(RecipeEditorScreen editor)throws Exception{
         return ((RecipePreview.Layout)field(editor,"layout")).getRecipeSlotsView().getSlotViews();
@@ -56,15 +58,15 @@ final class SourceSlotChecks {
             if(retained==null)check(slot.getDisplayedIngredient().isEmpty()&&slot.tooltip().isEmpty(),"Deleted input still visible at slot "+index);
             else check(shows(slot,retained),"Unrelated source slot lost its ingredient at "+index);
             check(editor.dropTargets(new ItemStack(Items.STONE)).stream().noneMatch(t->t.area().contains(x,y)),"Unexpected drop target at "+index);
-            editor.mouseClicked(x,y,0);
+            editor.mouseClicked(x,y,InputConstants.MOUSE_BUTTON_LEFT);
             check(slot==field(editor,"selectedSlot")&&Component.translatable(reason).equals(field(editor,"status")),"Incorrect selection hint at "+index);
-            editor.mouseClicked(x,y,1);
+            editor.mouseClicked(x,y,InputConstants.MOUSE_BUTTON_RIGHT);
             check(Component.translatable(reason).equals(field(editor,"clickReason")),"Incorrect right-click reason at "+index);
         }
     }
     static void run()throws Exception{
         // This JEI category only accepts the original display. The smelting codec tolerates
-        // optional extensions, including the compact input lists used in 26.1.2.
+        // optional extensions, including the compact input lists used in 26.3.
         var source=RecipeDocument.template("smelting");
         var display=source.decode(Minecraft.getInstance().level.registryAccess());
         var category=new PortRawRecipeChecks.Category(){
@@ -72,11 +74,11 @@ final class SourceSlotChecks {
             @Override public void setRecipe(IRecipeLayoutBuilder builder,Recipe<?> recipe,IFocusGroup focus){
                 int x=6;
                 for(var item:INPUTS){
-                    builder.addSlot(RecipeIngredientRole.INPUT,x,24).addItemStack(new ItemStack(item));
+                    builder.addSlot(RecipeIngredientRole.INPUT,x,24).add(new ItemStack(item));
                     x+=21;
                 }
-                builder.addSlot(RecipeIngredientRole.CRAFTING_STATION,x,24).addItemStack(new ItemStack(Items.COAL));
-                builder.addSlot(RecipeIngredientRole.OUTPUT,135,24).addItemStack(new ItemStack(Items.STONE));
+                builder.addSlot(RecipeIngredientRole.CRAFTING_STATION,x,24).add(new ItemStack(Items.COAL));
+                builder.addSlot(RecipeIngredientRole.OUTPUT,135,24).add(new ItemStack(Items.STONE));
             }
         };
         var full=source.json();
@@ -84,7 +86,7 @@ final class SourceSlotChecks {
         full.add("machine",JsonParser.parseString("{\"ingredients\":[\"minecraft:redstone\",\"minecraft:lapis_lazuli\"]}"));
         var document=new RecipeDocument(full);
         var editor=new RecipeEditorScreen(document,category,"vjrm:optional_inputs",null,display);
-        Minecraft.getInstance().setScreen(editor);
+        Minecraft.getInstance().gui.setScreen(editor);
         check((boolean)field(editor,"usingSourceLayout"),"Expected a fixed source preview");
         var extra=Position.of(editor,Items.IRON_INGOT);var first=Position.of(editor,Items.REDSTONE);
         var last=Position.of(editor,Items.LAPIS_LAZULI);var reference=Position.of(editor,Items.GOLD_INGOT);
@@ -113,8 +115,8 @@ final class SourceSlotChecks {
         apply(editor,full);
         extra.bound(editor,Items.IRON_INGOT,"extra_input");
         last.bound(editor,Items.LAPIS_LAZULI,"machine/ingredients/1");
-        editor.mouseClicked(extra.x(),extra.y(),1);
-        editor.mouseClicked(first.x(),first.y(),1);
+        editor.mouseClicked(extra.x(),extra.y(),InputConstants.MOUSE_BUTTON_RIGHT);
+        editor.mouseClicked(first.x(),first.y(),InputConstants.MOUSE_BUTTON_RIGHT);
         check(document.json().equals(reduced),"Right-click did not remove exactly the two optional inputs");
         first.bound(editor,Items.LAPIS_LAZULI,"machine/ingredients/0");
         extra.unbound(editor,null,RecipePreview.Role.INPUT,"vjrm.unbound");

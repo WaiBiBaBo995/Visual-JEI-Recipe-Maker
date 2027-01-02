@@ -1,5 +1,7 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.google.gson.*;
 import com.pureneko.vjrm.recipe.*;
 import net.minecraft.client.Minecraft;
@@ -24,7 +26,7 @@ public final class IconClientChecks {
         if(done)return;var mc=Minecraft.getInstance();
         try{
             if(System.currentTimeMillis()-started>240000)throw new AssertionError("Icon check timeout at "+stage);
-            if(mc.screen!=null&&mc.screen.getClass().getSimpleName().equals("BackupConfirmScreen")){mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b->b.getMessage().getString().contains("Skip")||b.getMessage().getString().contains("跳过")).findFirst().ifPresent(b->b.onPress(new net.minecraft.client.input.KeyEvent(257,0,0)));return;}
+            if(mc.gui.screen()!=null&&mc.gui.screen().getClass().getSimpleName().equals("BackupConfirmScreen")){mc.gui.screen().children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b->b.getMessage().getString().contains("Skip")||b.getMessage().getString().contains("跳过")).findFirst().ifPresent(b->b.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN,InputConstants.KEYCODE_RETURN,0)));return;}
             if(mc.level==null||mc.player==null||!RecipePreview.available())return;
             if(stage==0&&++frames>60){
                 if(!Boolean.getBoolean("vjrm.verifyEmi")&&!System.getProperty("vjrm.viewer","jei").equals("emi"))EditorFeatureChecks.run();
@@ -40,8 +42,8 @@ public final class IconClientChecks {
                 data.addProperty("custom_value","minecraft:emerald");data.addProperty("group","minecraft:stone");data.addProperty("comment","minecraft:diamond");
                 document.replace(data);document.addManualField(new RecipeDocument.Field(List.of("custom_value"),false,false));
                 editor=new RecipeEditorScreen(document,null,"vjrm:icons",null);
-                mc.setScreen(new JsonDraftScreen(editor,document.json(),document::replace));
-                var box=(JsonEditBox)field(mc.screen,"box");
+                mc.gui.setScreen(new JsonDraftScreen(editor,document.json(),document::replace));
+                var box=(JsonEditBox)field(mc.gui.screen(),"box");
                 @SuppressWarnings("unchecked") var icons=(List<IngredientAnnotations.Icon>)field(box,"ingredientIcons");
                 check(icons.size()==4,"Expected input/output/fluid/manual icons, got "+icons.size()+"; fields="+document.fields());
                 String source=box.getValue();for(var icon:icons)check(source.charAt(icon.end()-1)=='\"',"Icon is not after a quoted value");
@@ -49,10 +51,10 @@ public final class IconClientChecks {
                 var narrow=new AnnotatedTextLayout(mc.font,source,85,icons);
                 for(var line:narrow.lines){check(narrow.x(line.start(),line.end())<=85,"Wrapped icon overlaps right edge");for(int at=line.start();at<=line.end();at++)check(narrow.hit(narrow.lines.indexOf(line),narrow.x(line.start(),at))==at,"Caret hit test drift at "+at);}
                 String previous=mc.keyboardHandler.getClipboard();
-                try{boolean copied=false;for(int retry=0;retry<8&&!copied;retry++){mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b->b.getMessage().getString().equals(net.minecraft.network.chat.Component.translatable("vjrm.json.copy").getString())).findFirst().orElseThrow().onPress(new net.minecraft.client.input.KeyEvent(257,0,0));copied=source.equals(mc.keyboardHandler.getClipboard());if(!copied)Thread.sleep(25);}check(copied,"Icon text changed or system clipboard remained unavailable");}
-                finally{mc.keyboardHandler.setClipboard(previous);}
+                try{boolean copied=false;for(int retry=0;retry<8&&!copied;retry++){mc.gui.screen().children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b->b.getMessage().getString().equals(net.minecraft.network.chat.Component.translatable("vjrm.json.copy").getString())).findFirst().orElseThrow().onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN,InputConstants.KEYCODE_RETURN,0));copied=EditorFeatureChecks.clipboardMatches(source);if(!copied)Thread.sleep(25);}check(copied,"Icon text changed or system clipboard remained unavailable");}
+                finally{new com.mojang.blaze3d.platform.ClipboardManager().setClipboard(previous);}
                 box.setValue("{invalid");check(((List<?>)field(box,"ingredientIcons")).isEmpty(),"Stale icons survived invalid text");
-                box.setValue(source);var validate=JsonDraftScreen.class.getDeclaredMethod("validate");validate.setAccessible(true);validate.invoke(mc.screen);
+                box.setValue(source);var validate=JsonDraftScreen.class.getDeclaredMethod("validate");validate.setAccessible(true);validate.invoke(mc.gui.screen());
                 box.moveToStart();box.setFocused(false);
                 var flow=(AnnotatedTextLayout)field(box,"visual");var bounds=new JsonArray();double scale=mc.getWindow().getGuiScale();
                 for(var icon:icons){
@@ -63,7 +65,7 @@ public final class IconClientChecks {
                 Files.createDirectories(OUT);Files.writeString(OUT.resolve("icon-bounds.json"),bounds.toString());
                 capture="json-icons.png";stage=1;frames=0;
             }else if(stage==2){
-                mc.setScreen(new RecipeTypeScreen(editor));capture="type-icons.png";stage=3;frames=0;
+                mc.gui.setScreen(new RecipeTypeScreen(editor));capture="type-icons.png";stage=3;frames=0;
             }else if(stage==4){
                 check(ingredients>0&&categories>0,"Actual icons were never drawn");
                 Files.createDirectories(OUT);Files.writeString(OUT.resolve("result.txt"),"PASS: exact item/fluid/manual-field string annotations; ordinary ID exclusion; native viewer ingredient/category icons rendered; wrapping/caret/hit-test; invalid-draft clearing; clipboard unchanged; screenshots\n");
@@ -76,9 +78,14 @@ public final class IconClientChecks {
     }
     private static Object fieldStatic(Class<?> type,String name)throws Exception{var f=type.getDeclaredField(name);f.setAccessible(true);return f.get(null);}
     static void rendered(){
-        if(done||capture==null||++frames<35||(stage==1&&ingredients<20)||(stage==3&&categories<40))return;
+        if (done || capture == null || ++frames < 35) return;
+        if ((stage == 1 && ingredients < 20) || (stage == 3 && categories < 40)) {
+            if (frames > 240) fail(new AssertionError("Missing icons for " + capture
+                    + " (ingredients=" + ingredients + ", categories=" + categories + ")"));
+            return;
+        }
         try{Files.createDirectories(OUT);String name=capture;capture=null;
-            Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget(),image->{try(image){image.writeToFile(OUT.resolve(name));stage++;frames=0;}catch(Throwable ex){fail(ex);}});}
+            Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(),image->{try(image){image.writeToFile(OUT.resolve(name));stage++;frames=0;}catch(Throwable ex){fail(ex);}});}
         catch(Throwable ex){fail(ex);}
     }
     private static void fail(Throwable ex){ex.printStackTrace();done=true;try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("result.txt"),"FAIL: "+ex);}catch(Exception ignored){}Minecraft.getInstance().stop();}

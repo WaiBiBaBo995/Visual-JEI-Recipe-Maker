@@ -1,5 +1,9 @@
 # GTCEu / Thaumaturge Compatibility -English-
 
+> **Minecraft 26.3** uses JEI 31. The integrations below describe older branches. Thaumaturge has no 26.3 build available for verification.
+>
+> **Minecraft 26.3** 使用 JEI 31。下文记录旧分支兼容情况。Thaumaturge 暂无可供验证的 26.3 版本。
+
 ## GTCEu / KubeJS
 
 Available on **Forge 1.20.1 and NeoForge 1.21.1**. Install the matching GTCEu, KubeJS, and their dependencies separately; they are not bundled. Newer KubeJS versions can require a newer loader than VJRM itself. The supplied NeoForge integration environment used NeoForge 21.1.199.

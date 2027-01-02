@@ -1,5 +1,7 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -12,7 +14,7 @@ public final class VjrmClientEvents {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         RecipeSources.tick();DatapackManagementClient.tick();
             if(!cleanedLocal&&Minecraft.getInstance().level!=null){cleanedLocal=true;cleanLocal();}
-        while (VjrmKeybinds.OPEN.consumeClick()) if(Minecraft.getInstance().level!=null) Minecraft.getInstance().setScreen(new RecipeEditorScreen());
+        while (VjrmKeybinds.OPEN.consumeClick()) if(Minecraft.getInstance().level!=null) Minecraft.getInstance().gui.setScreen(new RecipeEditorScreen());
         while (VjrmKeybinds.COPY_BUTTON.consumeClick()) toggle();
     }
     private static void cleanLocal(){
@@ -35,6 +37,6 @@ public final class VjrmClientEvents {
         if(VjrmKeybinds.COPY_BUTTON.matches(event.getKeyEvent()))toggleHeld=false;
     }
     @SubscribeEvent public static void keyReleased(net.neoforged.neoforge.client.event.InputEvent.Key event){
-        if(event.getAction()==org.lwjgl.glfw.GLFW.GLFW_RELEASE&&VjrmKeybinds.COPY_BUTTON.matches(new net.minecraft.client.input.KeyEvent(event.getKey(),event.getScanCode(),event.getModifiers())))toggleHeld=false;
+        if(event.getAction()==InputConstants.RELEASE&&VjrmKeybinds.COPY_BUTTON.matches(event.getKeyEvent()))toggleHeld=false;
     }
 }

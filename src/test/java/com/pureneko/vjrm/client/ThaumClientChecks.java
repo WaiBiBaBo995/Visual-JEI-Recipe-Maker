@@ -1,5 +1,7 @@
 package com.pureneko.vjrm.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.pureneko.vjrm.recipe.*;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.components.EditBox;
@@ -21,9 +23,9 @@ public final class ThaumClientChecks {
         if(!Boolean.getBoolean("vjrm.verifyThaum")||done)return;var mc=Minecraft.getInstance();
         try{
             if(System.currentTimeMillis()-START>300000)throw new AssertionError("Thaum client timeout "+stage);
-            if(mc.level==null&&mc.screen!=null&&mc.screen.getClass().getSimpleName().equals("BackupConfirmScreen"))mc.screen.children().stream().filter(c->c instanceof net.minecraft.client.gui.components.Button).map(c->(net.minecraft.client.gui.components.Button)c).filter(b->b.getMessage().getString().equals(net.minecraft.network.chat.Component.translatable("selectWorld.backupJoinSkipButton").getString())).findFirst().ifPresent(b->b.onPress(new net.minecraft.client.input.KeyEvent(257,0,0)));
-            if(mc.level==null||mc.player==null||VjrmJeiPlugin.runtime()==null||mc.getOverlay()!=null)return;
-            if(stage==0){stage=1;RecipeSources.request(Identifier.parse("thaumaturge:infusion/verdant_charm"),doc->{editor=new RecipeEditorScreen(doc,null,"vjrm:thaum_check",null);mc.setScreen(editor);stage=2;frames=0;},e->fail(new AssertionError(e)));}
+            if(mc.level==null&&mc.gui.screen()!=null&&mc.gui.screen().getClass().getSimpleName().equals("BackupConfirmScreen"))mc.gui.screen().children().stream().filter(c->c instanceof net.minecraft.client.gui.components.Button).map(c->(net.minecraft.client.gui.components.Button)c).filter(b->b.getMessage().getString().equals(net.minecraft.network.chat.Component.translatable("selectWorld.backupJoinSkipButton").getString())).findFirst().ifPresent(b->b.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN,InputConstants.KEYCODE_RETURN,0)));
+            if(mc.level==null||mc.player==null||VjrmJeiPlugin.runtime()==null||mc.gui.overlay()!=null)return;
+            if(stage==0){stage=1;RecipeSources.request(Identifier.parse("thaumaturge:infusion/verdant_charm"),doc->{editor=new RecipeEditorScreen(doc,null,"vjrm:thaum_check",null);mc.gui.setScreen(editor);stage=2;frames=0;},e->fail(new AssertionError(e)));}
             else if(stage==2&&++frames>30){
                 check(field(editor,"layout")!=null,"Thaum native recipe UI missing");var bindings=(Map<?,RecipeDocument.Field>)field(editor,"bindings");
 
@@ -40,7 +42,7 @@ public final class ThaumClientChecks {
                 stage=3;frames=0;
             }else if(stage==4){
                 stage=5;frames=0;
-                RecipeSources.request(Identifier.parse("thaumaturge:infusion/elemental_pickaxe"),doc->{editor=new RecipeEditorScreen(doc,null,"vjrm:duplicate_components",null);mc.setScreen(editor);},e->fail(new AssertionError(e)));
+                RecipeSources.request(Identifier.parse("thaumaturge:infusion/elemental_pickaxe"),doc->{editor=new RecipeEditorScreen(doc,null,"vjrm:duplicate_components",null);mc.gui.setScreen(editor);},e->fail(new AssertionError(e)));
             }else if(stage==5&&++frames>30){
                 var doc=(RecipeDocument)field(editor,"document");var bound=(Map<?,RecipeDocument.Field>)field(editor,"bindings");
                 var parts=doc.fields().stream().filter(f->f.path().getFirst().equals("components")).toList();
@@ -54,7 +56,7 @@ public final class ThaumClientChecks {
     }
     @SubscribeEvent public static void rendered(RenderFrameEvent.Post event){
         if(done||!Boolean.getBoolean("vjrm.verifyThaum")||(stage!=3&&stage!=6)||capturing||++frames<15)return;capturing=true;
-        Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget(),image->{try(image){Files.createDirectories(OUT);image.writeToFile(OUT.resolve(stage==3?"thaum-aspect-editor.png":"thaum-duplicate-components.png"));stage=stage==3?4:7;capturing=false;frames=0;}catch(Throwable ex){fail(ex);}});
+        Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(),image->{try(image){Files.createDirectories(OUT);image.writeToFile(OUT.resolve(stage==3?"thaum-aspect-editor.png":"thaum-duplicate-components.png"));stage=stage==3?4:7;capturing=false;frames=0;}catch(Throwable ex){fail(ex);}});
     }
     private static Object field(Object value,String name)throws Exception{var f=value.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(value);}
     private static void set(Object value,String name,Object content)throws Exception{var f=value.getClass().getDeclaredField(name);f.setAccessible(true);f.set(value,content);}

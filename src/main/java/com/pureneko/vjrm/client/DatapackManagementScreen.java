@@ -110,19 +110,19 @@ public final class DatapackManagementScreen extends VjrmScreen {
         if(action.equals("rename"))initial=selected;
         if(action.equals("restore")){int end=selected.lastIndexOf('_');end=end<0?-1:selected.lastIndexOf('_',end-1);initial=end<0?selected:selected.substring(0,end);}
         if(action.equals("move"))target=pack;
-        minecraft.setScreen(new DatapackNameScreen(this,world,action,target,id,initial,name->{
+        minecraft.gui.setScreen(new DatapackNameScreen(this,world,action,target,id,initial,name->{
             if(action.equals("rename"))pack=name;
             selected="";status=t("reload_hint");refresh(true);
         }));
     }
     private void deletePack(){
         var item=selection();if(item==null)return;String target=selected;
-        minecraft.setScreen(new ConfirmScreen(ok->{minecraft.setScreen(this);if(ok)mutate("delete",target,"","",false);},t("confirm_delete",target,item.get("recipes").getAsInt(),item.get("disabled").getAsInt()),t("confirm_delete_body")));
+        minecraft.gui.setScreen(new ConfirmScreen(ok->{minecraft.gui.setScreen(this);if(ok)mutate("delete",target,"","",false);},t("confirm_delete",target,item.get("recipes").getAsInt(),item.get("disabled").getAsInt()),t("confirm_delete_body")));
     }
-    private void purge(){if(selected.isEmpty())return;String key=selected;minecraft.setScreen(new ConfirmScreen(ok->{minecraft.setScreen(this);if(ok)mutate("purge",key,"","",false);},t("purge_title"),t("purge_body",key)));}
+    private void purge(){if(selected.isEmpty())return;String key=selected;minecraft.gui.setScreen(new ConfirmScreen(ok->{minecraft.gui.setScreen(this);if(ok)mutate("purge",key,"","",false);},t("purge_title"),t("purge_body",key)));}
     private void removeEntry(){
         var entry=selection();if(entry==null)return;String id=selected;
-        minecraft.setScreen(new ConfirmScreen(ok->{minecraft.setScreen(this);if(ok)mutate("remove",pack,"",id,false);},t("remove_title",id),t(entry.get("kind").getAsString().equals("recipe")?"remove_body":"restore_body")));
+        minecraft.gui.setScreen(new ConfirmScreen(ok->{minecraft.gui.setScreen(this);if(ok)mutate("remove",pack,"",id,false);},t("remove_title",id),t(entry.get("kind").getAsString().equals("recipe")?"remove_body":"restore_body")));
     }
     private void editEntry(){
         var entry=selection();if(entry==null||entry.get("kind").getAsString().equals("disabled")){status=t("restore_first");return;}
@@ -131,7 +131,7 @@ public final class DatapackManagementScreen extends VjrmScreen {
             if(current!=generation)return;
             busy=false;filter();
             if(!response.success()){failed(response);return;}
-            try{minecraft.setScreen(new RecipeEditorScreen(new RecipeDocument(JsonParser.parseString(response.json()).getAsJsonObject()),null,id,this).targetPack(target,true,entry.has("source")?entry.get("source").getAsString():""));}
+            try{minecraft.gui.setScreen(new RecipeEditorScreen(new RecipeDocument(JsonParser.parseString(response.json()).getAsJsonObject()),null,id,this).targetPack(target,true,entry.has("source")?entry.get("source").getAsString():""));}
             catch(Exception ex){status=t("error",ex.getMessage());}
         });
     }
@@ -144,7 +144,7 @@ public final class DatapackManagementScreen extends VjrmScreen {
                 Files.createDirectories(dest.getParent());downloadTemp=Files.createTempFile(dest.getParent(),".vjrm-",".part");download=Files.newOutputStream(downloadTemp);download(target,0,dest);
             }catch(IOException ex){abortDownload();busy=false;status=t("error",ex.getMessage());}
         });};
-        if(Files.exists(dest))minecraft.setScreen(new ConfirmScreen(ok->{minecraft.setScreen(this);if(ok)export.run();},t("export_exists"),Component.literal(dest.toString())));else export.run();
+        if(Files.exists(dest))minecraft.gui.setScreen(new ConfirmScreen(ok->{minecraft.gui.setScreen(this);if(ok)export.run();},t("export_exists"),Component.literal(dest.toString())));else export.run();
     }
     private void download(String target,long offset,Path dest){
         call(world,"download",target,Long.toString(offset),"","",false,response->{
@@ -182,6 +182,6 @@ public final class DatapackManagementScreen extends VjrmScreen {
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){scroll-=(int)Math.signum(dy)*3;filter();return true;}
     @Override public boolean isPauseScreen(){return false;}
-    @Override public void onClose(){abortDownload();if(view!=View.PACKS)showPacks();else minecraft.setScreen(parent);}
+    @Override public void onClose(){abortDownload();if(view!=View.PACKS)showPacks();else minecraft.gui.setScreen(parent);}
     @Override public void removed(){abortDownload();}
 }
